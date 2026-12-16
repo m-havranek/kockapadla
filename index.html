@@ -237,6 +237,9 @@ select option{background:var(--deep);color:#fff}
 /* oznámenia a dialóg */
 .toast{position:fixed;left:50%;top:calc(.9rem + env(safe-area-inset-top));z-index:60;max-width:calc(100% - 2rem);padding:.75rem 1.1rem;border-radius:14px;background:var(--stone);color:var(--ink);font-weight:600;box-shadow:0 14px 34px rgba(0,0,0,.45);transform:translate(-50%,calc(-100% - 2rem));transition:transform .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
 .toast.show{transform:translate(-50%,0)}
+.bots{display:flex;justify-content:center;gap:.5rem;margin-top:.7rem}
+.bots button{appearance:none;-webkit-appearance:none;min-width:3.4rem;min-height:44px;padding:0 .9rem;border:0;border-radius:22px;background:none;color:#fff;font:600 1rem/1 var(--font);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5);cursor:pointer}
+.bots button[aria-pressed=true]{background:var(--stone);color:var(--ink);box-shadow:0 2px 0 var(--stone2)}
 .inst{margin-top:1.4rem;padding:.9rem 1rem 1rem;border-radius:16px;background:rgba(3,22,26,.32);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
 .inst p{margin:0;font-size:.96rem;line-height:1.4}
 .inst .pill{margin-top:.8rem;width:100%}
@@ -311,7 +314,8 @@ dialog h2{margin-bottom:1rem}
     <h2 class="lcount" id="lCount">Pripájam sa…</h2>
     <div class="lstage" id="lStage"><div class="scene" id="lScene"></div></div>
     <ul class="sr" id="lPlayers"></ul>
-    <p class="note" id="lAlone" hidden>Zatiaľ sedíš pri stole sám. Pošli ostatným kód alebo odkaz.</p>
+    <div class="note" id="lAlone" hidden><p>Zatiaľ sedíš pri stole sám. Pošli ostatným kód, alebo si hru vyskúšaj so skúšobnými hráčmi. Za nich hádžeš ty, hlasujú sami.</p>
+      <div class="bots" role="group" aria-label="Skúšobní hráči"><button type="button" data-bots="0">Nikto</button><button type="button" data-bots="3">+3</button><button type="button" data-bots="7">+7</button><button type="button" data-bots="15">+15</button></div></div>
   </section>
   <fieldset class="block" id="lModes"><legend><h2>Mód hry</h2></legend></fieldset>
   <section class="block">
@@ -453,6 +457,20 @@ const me = {id: sessionStorage.getItem('kpId') || rid(10), n: sessionStorage.get
 sessionStorage.setItem('kpId', me.id);
 let myQ = [].concat(load('kpQ', [])).filter(okQ).slice(0, 30);
 let sb = null, ch = null, code = '', S = null, online = [], joined = false, lastGood = 0, myVote = null;
+// Skúšobní hráči: len keď si v miestnosti sám, iba v tvojom mobile (nikam sa neposielajú). Za nich hádžeš ty, hlasujú sami.
+let real = [], bots = 0;
+const BOTN = ['Lenka', 'Tomáš', 'Zuzka', 'Ema', 'Peter', 'Jana', 'Juraj', 'Iva', 'Rado', 'Nikoleta', 'Ján', 'Vierka', 'Marek', 'Alexandra', 'Bohuslav', 'Kristína'];
+function withBots() {
+  if (!bots || !S || real.length !== 1 || real[0].id !== me.id) return real;
+  const names = BOTN.filter(n => n.toLowerCase() !== me.n.toLowerCase()).slice(0, bots), c = S.card;
+  const ids = [me.id].concat(names.map((_, i) => 'bot' + i));
+  const vote = i => {
+    if (!c || !M().vote || (c.c !== 'anonie' && c.c !== 'kto')) return null;
+    const h = (c.n * 7 + i * 13 + c.t.length) % 97;
+    return {id: c.n, v: c.c === 'anonie' ? (h % 3 ? 'ano' : 'nie') : ids[h % ids.length]};
+  };
+  return real.concat(names.map((n, i) => ({id: 'bot' + i, n, t: me.t + 1 + i, q: [], vote: vote(i), bot: true})));
+}
 let born = 0, primed = false, seenRoll = 0, seenCard = 0, shownCard = 0, busy = false, wasMine = false, cardT = 0, toastT = 0, lock = null;
 
 const M = (s = S) => MODES[s && has(MODES, s.mode) ? s.mode : 'klasika'];
@@ -521,7 +539,7 @@ const WOOD = (() => { // svetlý dub: dosky, kresba, špáry a tri hrče
 // Balíčky kariet ležia na bližšej časti stola vľavo od kocky (bez kocky v strede), mierne do oblúka.
 const deckList = (s = S) => faces(s).filter((c, i, a) => a.indexOf(c) === i);
 function deckSpots(list, die = true) {
-  const n = list.length, gap = 43, c0 = die ? Math.min(150, 228 - 15 - (n - 1) * gap / 2) : 195;
+  const n = list.length, gap = 39, c0 = die ? Math.min(160, 228 - 15 - (n - 1) * gap / 2) : 195;
   return list.map((c, i) => { const o = i - (n - 1) / 2; return {c, x: c0 + o * gap, y: 410 - 4 * Math.cos(o * .5) + 2, r: o * 5}; });
 }
 function deckSvg(d) {
@@ -661,7 +679,7 @@ async function join(c, fresh) {
   if (!client()) return;
   code = c; sessionStorage.setItem('kpRoom', c); history.replaceState(null, '', '#' + c);
   me.t = +sessionStorage.getItem('kpT' + c) || Date.now(); sessionStorage.setItem('kpT' + c, me.t);
-  S = fresh ? blank() : null; online = []; joined = false; myVote = null;
+  S = fresh ? blank() : null; online = []; real = []; joined = false; myVote = null;
   primed = false; seenRoll = seenCard = shownCard = 0; busy = false; born = 0;
   render();
   ch = null;
@@ -722,7 +740,7 @@ function sync() {
   if (born && Date.now() - born < 4000 && list.some(p => p.id !== me.id)) { join(newCode(), true); return; }
   const seen = new Map(); // rovnaké mená očíslujeme, aby sa dalo hlasovať za správneho
   for (const p of list) { const k = p.n.toLowerCase(), i = (seen.get(k) || 0) + 1; seen.set(k, i); if (i > 1) p.n += ' ' + i; }
-  online = list;
+  real = list; online = withBots();
   if (list.findIndex(p => p.id === me.id) >= MAXP) { leave('Hra je plná. Môže v nej byť najviac 16 hráčov.'); return; }
   render();
 }
@@ -754,7 +772,7 @@ function cleanS(p) {
 
 async function leave(msg) {
   const c = ch;
-  ch = null; code = ''; S = null; online = []; joined = false; busy = false;
+  ch = null; code = ''; S = null; online = []; real = []; joined = false; busy = false;
   sessionStorage.removeItem('kpRoom'); history.replaceState(null, '', location.pathname + location.search);
   net(true);
   if (lock) { lock.release().catch(() => {}); lock = null; }
@@ -791,7 +809,7 @@ function rollInto(s) {
 }
 function doRoll() {
   if (!S || S.card || busy) return;
-  const a = active(); if (!a || a.id !== me.id) return;
+  const a = active(); if (!a || (a.id !== me.id && !a.bot)) return;
   commit(s => { s.turn = a.id; s.turnT = a.t; rollInto(s); });
 }
 function doMore() { if (S && S.card && !busy) commit(s => { s.hot = Math.max(1, s.hot - 1); rollInto(s); }); }
@@ -806,7 +824,7 @@ function doNext() {
 function doSwap() { if (S && S.card && !busy) commit(s => { s.k++; s.card = {...draw(s, s.card.c), n: s.k}; }); }
 function doReveal() { if (S && S.card) commit(s => { s.rev = s.card.n; }); }
 function doStart() {
-  if (!S || online.length < 2) return;
+  if (!S || !online.length) return;
   const a = pick(online);
   commit(s => { s.phase = 'game'; s.turn = a.id; s.turnT = a.t; s.turnN = 1; s.hot = M(s).hot || 0; s.roll = null; s.card = null; });
 }
@@ -823,6 +841,7 @@ function screen(id) {
 
 function render() {
   if (!code) { screen('home'); return; }
+  online = withBots();
   if (!S || S.phase === 'lobby') { screen('lobby'); renderLobby(); }
   else { screen('game'); renderGame(); }
 }
@@ -832,13 +851,15 @@ function renderLobby() {
   const n = online.length, ready = !!S;
   $('#lCount').textContent = n ? `${n} ${pl(n, 'hráč', 'hráči', 'hráčov')} pri stole` : 'Pripájam sa…';
   setHTML($('#lPlayers'), online.map(p => `<li>${esc(p.n)}${p.id === me.id ? ' (ty)' : ''}</li>`).join(''));
-  $('#lAlone').hidden = n !== 1;
+  const alone = real.length === 1 && real[0].id === me.id;
+  $('#lAlone').hidden = !alone || !ready;
+  for (const b of document.querySelectorAll('[data-bots]')) b.setAttribute('aria-pressed', +b.dataset.bots === bots);
   for (const r of document.querySelectorAll('#lModes input')) { r.checked = ready && r.value === S.mode; r.disabled = !ready; r.parentNode.classList.toggle('on', r.checked); }
   for (const el of document.querySelectorAll('#lModes .pips')) setHTML(el, faces({mode: el.dataset.m, iskra: !S || S.iskra}).map(c => `<i data-c="${c}"></i>`).join(''));
   $('#lIskra').checked = !S || S.iskra; $('#lIskra').disabled = !ready;
   renderQ();
-  $('#lStart').disabled = !ready || n < 2;
-  $('#lWait').textContent = !ready ? 'Pripájam sa do hry…' : n < 2 ? 'Na začiatok treba aspoň dvoch hráčov.' : 'Začať môže ktokoľvek z miestnosti.';
+  $('#lStart').disabled = !ready || !n;
+  $('#lWait').textContent = !ready ? 'Pripájam sa do hry…' : alone ? (bots ? 'Skúšobná hra so skúšobnými hráčmi.' : 'Hráš sám, na skúšku.') : 'Začať môže ktokoľvek z miestnosti.';
   lTable.render({players: seatList(), anim: true, die: false, decks: deckList()});
 }
 
@@ -921,6 +942,7 @@ function status(a, mine) {
   const m = M();
   if (busy) return [mine ? 'Hádžeš kockou' : `Hádže ${a.n}`, 'Kocka sa kotúľa…'];
   if (S.card) return who(S.card);
+  if (a.bot) return [`Na ťahu je ${a.n}`, `Skúšobný hráč · ${m.nodie ? 'ťahaj kartu' : 'hoď kockou'} zaňho`];
   if (m.hot) return [mine ? 'Sedíš v horúcom kresle' : `V horúcom kresle je ${a.n}`, 'Na rade sú tri karty za sebou'];
   return mine ? ['Si na ťahu', m.nodie ? 'Potiahni si kartu' : 'Ťukni na kocku a hoď'] : [`Na ťahu je ${a.n}`, m.nodie ? 'Čakáme, kým potiahne kartu' : 'Čakáme, kým hodí kockou'];
 }
@@ -988,11 +1010,11 @@ function timer(go) {
 }
 
 function renderActions() {
-  const a = active(), mine = !!a && a.id === me.id, m = M();
-  const d = $('#gDie'); d.disabled = busy || !!S.card || !mine; d.classList.toggle('ready', !d.disabled);
+  const a = active(), mine = !!a && a.id === me.id, m = M(), act = mine || (!!a && !!a.bot);
+  const d = $('#gDie'); d.disabled = busy || !!S.card || !act; d.classList.toggle('ready', !d.disabled);
   let h = '';
   if (busy || !a) h = '';
-  else if (!S.card) h = mine ? `<button class="pill main wide" type="button" data-act="roll">${m.nodie ? 'Ťahaj kartu' : 'Hoď kockou'}</button>` : '';
+  else if (!S.card) h = act ? `<button class="pill main wide" type="button" data-act="roll">${m.nodie ? 'Ťahaj kartu' : 'Hoď kockou'}</button>` : '';
   else {
     const more = m.hot && S.hot > 1;
     h = `<button class="pill main" type="button" data-act="${more ? 'more' : 'next'}">${more ? 'Ďalšia karta' : 'Ďalší hráč'}</button><button class="pill alt" type="button" data-act="swap">Iná karta</button>`;
@@ -1105,9 +1127,10 @@ addEventListener('scroll', hideTip, {passive: true});
 document.addEventListener('click', e => {
   const menu = $('details.menu[open]');
   if (menu && !menu.contains(e.target)) menu.open = false;
-  const b = e.target.closest('[data-act],[data-vote],[data-del],[data-deck]');
+  const b = e.target.closest('[data-act],[data-vote],[data-del],[data-deck],[data-bots]');
   if (!b || !b.dataset.deck) hideTip();
   if (!b || b.disabled) return;
+  if (b.dataset.bots) { bots = +b.dataset.bots; return render(); }
   if (b.dataset.deck) return showTip(b);
   if (b.dataset.vote !== undefined) castVote(b.dataset.vote);
   else if (b.dataset.del !== undefined) delQ(b.dataset.del);
