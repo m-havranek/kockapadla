@@ -8,17 +8,25 @@
 <meta property="og:title" content="Kocka padla">
 <meta property="og:description" content="Hra na rozhovory pre 2 až 16 ľudí. Pripoj sa cez kód od kamaráta.">
 <meta name="theme-color" content="#073139">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='7' fill='%232e5fd6'/%3E%3Ccircle cx='16' cy='16' r='7.5' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='2.4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kocka padla">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&display=swap">
+<!-- iba písmeno J z Hanken Grotesk: vo Familjen Grotesk sa J pletie s I -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&text=J&display=swap">
 <style>
 /* Klubovňa: tmavá tyrkysová miestnosť, drevo iba na stole, jediné písmo Familjen Grotesk */
 :root{
   --room:#0E5A66;--deep:#073139;--chair:#0A3F48;
   --stone:#EEECE7;--stone2:#BDB7AC;--ink:#1D1D1B;--line:rgba(255,255,255,.5);
   --hlbka:#2e5fd6;--iskra:#c2391f;--anonie:#f2be2e;--ulet:#187a48;--kto:#7350cc;
-  --font:"Familjen Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font:"Hanken Grotesk","Familjen Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 [data-c=hlbka]{--c:var(--hlbka);--cd:#22479f;--on:#fff}
 [data-c=iskra]{--c:var(--iskra);--cd:#8f2a17;--on:#fff}
@@ -229,6 +237,21 @@ select option{background:var(--deep);color:#fff}
 /* oznámenia a dialóg */
 .toast{position:fixed;left:50%;top:calc(.9rem + env(safe-area-inset-top));z-index:60;max-width:calc(100% - 2rem);padding:.75rem 1.1rem;border-radius:14px;background:var(--stone);color:var(--ink);font-weight:600;box-shadow:0 14px 34px rgba(0,0,0,.45);transform:translate(-50%,calc(-100% - 2rem));transition:transform .3s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
 .toast.show{transform:translate(-50%,0)}
+.inst{margin-top:1.4rem;padding:.9rem 1rem 1rem;border-radius:16px;background:rgba(3,22,26,.32);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
+.inst p{margin:0;font-size:.96rem;line-height:1.4}
+.inst .pill{margin-top:.8rem;width:100%}
+.hit.dk{border-radius:10px}
+.tip{position:fixed;z-index:55;width:max-content;max-width:min(250px,calc(100% - 24px));padding:.6rem .8rem .65rem;border-radius:12px;background:var(--stone);color:var(--ink);font-size:.94rem;line-height:1.35;box-shadow:0 2px 0 var(--stone2),0 12px 28px rgba(0,0,0,.4);pointer-events:none}
+.tip b{display:flex;align-items:center;gap:.4rem;font-size:1rem}
+.tip b i{flex:none;width:.8rem;height:.8rem;border-radius:3px;background:var(--c)}
+.tip::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;width:12px;height:12px;margin-left:-6px;background:var(--stone);transform:rotate(45deg);box-shadow:2px 2px 0 var(--stone2)}
+.decks{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.5rem}
+.decks li{display:grid;grid-template-columns:auto 1fr;gap:.1rem .8rem;align-items:start;padding:.7rem .9rem;border-radius:14px;background:rgba(3,22,26,.28)}
+.decks i{grid-row:span 2;width:1.7rem;height:2.3rem;margin-top:.1rem;border-radius:5px;background:var(--c);box-shadow:0 2px 0 rgba(0,0,0,.25);display:grid;place-items:center;color:var(--on)}
+.decks i svg{width:1rem;height:1rem}
+.decks b{font-size:1.04rem}
+.decks small{font-size:.92rem;line-height:1.35}
+.decks em{font-style:normal;opacity:.85}
 .net{position:fixed;left:0;right:0;top:0;z-index:55;padding:calc(.6rem + env(safe-area-inset-top)) 1rem .6rem;background:var(--chair);text-align:center;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 dialog{width:min(92vw,24rem);padding:1.5rem 1.3rem 1.1rem;border:0;border-radius:22px;background:var(--chair);color:#fff;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.6)}
 dialog::backdrop{background:rgba(3,22,26,.72)}
@@ -261,11 +284,12 @@ dialog h2{margin-bottom:1rem}
         <button class="pill alt" type="submit">Pripojiť sa</button>
       </div>
     </form>
+    <div class="inst" id="inst" hidden><p><b>Pridaj si Kocku na plochu.</b> <span id="instT"></span></p><button class="pill alt" type="button" id="instGo" hidden>Nainštalovať appku</button></div>
     <p class="join" id="freshBox" hidden><button class="link" type="button" data-act="fresh">Založiť vlastnú hru</button></p>
   </div>
   <ol class="how">
     <li>Jeden z vás založí hru a ostatným pošle kód.</li>
-    <li>Kto je na ťahu, hodí kockou. Farba určí druh karty.</li>
+    <li>Kto je na ťahu, hodí kockou. Farba určí balíček, z neho príde karta.</li>
     <li>Na otázku sa odpovedá nahlas. Potom ide ďalší.</li>
   </ol>
   <p class="fine">Bez registrácie. Stačí meno a kód od kamaráta.</p>
@@ -291,7 +315,12 @@ dialog h2{margin-bottom:1rem}
   </section>
   <fieldset class="block" id="lModes"><legend><h2>Mód hry</h2></legend></fieldset>
   <section class="block">
-    <label class="switch"><input type="checkbox" id="lIskra" role="switch"><span class="track" aria-hidden="true"></span><span><b>Otázky Iskra</b><small>Názory a dilemy, pri ktorých sa dá aj pohádať. Keď sú vypnuté, kocka namiesto nich padne na Áno, alebo nie.</small></span></label>
+    <h2>Čo je v balíčkoch</h2>
+    <ul class="decks" id="lDecks"></ul>
+    <p class="note">V hre stačí ťuknúť na balíček na stole a pripomenie ti, čo v ňom je.</p>
+  </section>
+  <section class="block">
+    <label class="switch"><input type="checkbox" id="lIskra" role="switch"><span class="track" aria-hidden="true"></span><span><b>Balíček Názor</b><small>Dilemy, pri ktorých sa dá aj pohádať. Keď je vypnutý, namiesto neho padá Áno/nie.</small></span></label>
   </section>
   <section class="block">
     <h2>Vlastné otázky</h2>
@@ -300,8 +329,8 @@ dialog h2{margin-bottom:1rem}
       <label class="field"><span>Druh karty</span>
         <select id="qCat">
           <option value="hlbka">Hĺbka</option>
-          <option value="iskra">Iskra</option>
-          <option value="anonie">Áno, alebo nie</option>
+          <option value="iskra">Názor</option>
+          <option value="anonie">Áno/nie</option>
           <option value="ulet">Úlet</option>
           <option value="kto">Kto z nás? (iba v Hlasovačke)</option>
         </select></label>
@@ -363,6 +392,7 @@ dialog h2{margin-bottom:1rem}
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" role="status" aria-live="polite" hidden></div>
 <div class="net" id="net" role="alert" hidden>Spojenie sa prerušilo. Skúšam sa pripojiť znova…</div>
 <p class="sr" id="sr" aria-live="polite"></p>
 <noscript><p class="fine">Kocka padla potrebuje zapnutý JavaScript.</p></noscript>
@@ -377,7 +407,15 @@ dialog h2{margin-bottom:1rem}
 const SB_URL = 'https://akqxhunpxyeoblkzdrpd.supabase.co';
 const SB_KEY = 'sb_publishable_ilNhTfs6-luZX9kTslB6bg_KNiso_oQ';
 const ABC = 'ABCDEFGHJKLMNPRSTUVZ', MAXP = 16;
-const CATS = {hlbka: 'Hĺbka', iskra: 'Iskra', anonie: 'Áno, alebo nie', ulet: 'Úlet', kto: 'Kto z nás?'};
+const CATS = {hlbka: 'Hĺbka', iskra: 'Názor', anonie: 'Áno/nie', ulet: 'Úlet', kto: 'Kto z nás?'};
+// krátke vysvetlenie balíčka: v lobby a po ťuknutí na balíček pri stole
+const HINT = {
+  hlbka: 'Odpovedá celý stôl, jeden po druhom. Úprimnosť sa cení, vtipkovanie až potom.',
+  iskra: 'Povedz, čo si naozaj myslíš. Hádať sa môžete, uraziť sa nie.',
+  anonie: 'Stačí jedno slovo. To „prečo“ z teba aj tak dostanú.',
+  ulet: 'Zahraj, zaspievaj, vymysli. Hanbiť sa môžeš až zajtra.',
+  kto: 'Kto by to z vás bol? Každý tajne ťukne na niekoho pri stole.',
+};
 const ICON = {
   hlbka: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.6"/><circle cx="12" cy="12" r="5.4"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>',
   iskra: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1.5c.7 5.6 4.9 9.8 10.5 10.5-5.6.7-9.8 4.9-10.5 10.5C11.3 16.9 7.1 12.7 1.5 12 7.1 11.3 11.3 7.1 12 1.5z"/></svg>',
@@ -387,11 +425,11 @@ const ICON = {
 };
 const KLASIKA = ['hlbka', 'hlbka', 'iskra', 'anonie', 'ulet', 'ulet'];
 const MODES = {
-  klasika: {n: 'Klasika', d: 'Kocka vyberie tému, odpovedá sa nahlas a ide ďalší.', f: KLASIKA},
-  rychlovka: {n: 'Rýchlovka', d: 'Rýchle otázky a na odpoveď je 20 sekúnd.', f: ['anonie', 'ulet', 'anonie', 'ulet', 'anonie', 'iskra'], timer: 20},
-  hlbka: {n: 'Do hĺbky', d: 'Bez kocky. Iba karty Hĺbka a odpovedá celý stôl.', f: Array(6).fill('hlbka'), nodie: true},
-  kreslo: {n: 'Horúce kreslo', d: 'Hráč na ťahu dostane tri karty za sebou, potom sa kreslo posunie.', f: KLASIKA, hot: 3},
-  hlasovacka: {n: 'Hlasovačka', d: 'Pri kartách Áno, alebo nie a Kto z nás? hlasuje každý tajne vo svojom mobile.', f: ['anonie', 'anonie', 'kto', 'kto', 'hlbka', 'ulet'], vote: true},
+  klasika: {n: 'Klasika', d: 'Hodíš kockou, farba vyberie balíček, odpovieš a kocka ide ďalej.', f: KLASIKA},
+  rychlovka: {n: 'Rýchlovka', d: '20 sekúnd na odpoveď. Kto dlho premýšľa, prehráva.', f: ['anonie', 'ulet', 'anonie', 'ulet', 'anonie', 'iskra'], timer: 20},
+  hlbka: {n: 'Do hĺbky', d: 'Bez kocky, iba balíček Hĺbka. Na večery, keď sa chce hovoriť naozaj.', f: Array(6).fill('hlbka'), nodie: true},
+  kreslo: {n: 'Horúce kreslo', d: 'Kto si sadne, dostane tri karty za sebou. Potom kreslo ide ďalej.', f: KLASIKA, hot: 3},
+  hlasovacka: {n: 'Hlasovačka', d: 'Pri Áno/nie a Kto z nás? hlasuje každý tajne v mobile. Potom sa ukáže, kto ako.', f: ['anonie', 'anonie', 'kto', 'kto', 'hlbka', 'ulet'], vote: true},
 };
 const ORI = [[0, 0], [0, -90], [0, 180], [0, 90], [-90, 0], [90, 0]]; // natočenie kocky, pri ktorom je stena i vpredu
 
@@ -480,6 +518,20 @@ const WOOD = (() => { // svetlý dub: dosky, kresba, špáry a tri hrče
   return h;
 })();
 
+// Balíčky kariet ležia na bližšej časti stola vľavo od kocky (bez kocky v strede), mierne do oblúka.
+const deckList = (s = S) => faces(s).filter((c, i, a) => a.indexOf(c) === i);
+function deckSpots(list, die = true) {
+  const n = list.length, gap = 43, c0 = die ? Math.min(150, 228 - 15 - (n - 1) * gap / 2) : 195;
+  return list.map((c, i) => { const o = i - (n - 1) / 2; return {c, x: c0 + o * gap, y: 410 - 4 * Math.cos(o * .5) + 2, r: o * 5}; });
+}
+function deckSvg(d) {
+  const col = CC[d.c], ink = d.c === 'anonie' ? '#1D1D1B' : '#fff', top = `translate(${fx(d.x)} ${fx(d.y)}) scale(1 .62) rotate(${fx(d.r)})`;
+  let h = `<ellipse cx="${fx(d.x)}" cy="${fx(d.y + 8)}" rx="24" ry="13" fill="#3A2210" opacity=".28"/>`;
+  for (let j = 4; j > 0; j--) h += `<g transform="translate(0 ${fx(j * 1.5)})"><rect transform="${top}" x="-14" y="-20" width="28" height="40" rx="4" fill="${j % 2 ? '#E7DFCF' : '#F4EFE5'}" stroke="rgba(60,35,15,.3)" stroke-width=".8"/></g>`;
+  return h + `<g transform="${top}"><rect x="-14" y="-20" width="28" height="40" rx="4" fill="${col}"/><rect x="-11" y="-17" width="22" height="34" rx="2.5" fill="none" stroke="${ink}" stroke-opacity=".45" stroke-width="1"/>` +
+    `<g style="color:${ink}">${ICON[d.c].replace('<svg ', '<svg x="-8" y="-8" width="16" height="16" ')}</g></g>`;
+}
+
 // Ostatní hráči sedia okolo stola, ty si kamera pri bližšom kraji.
 function seatsFor(n) {
   const cs = Math.min(1.08, Math.max(.64, 1 - (n - 5) * .036)), a0 = Math.max(62, 180 - (n - 1) * 27);
@@ -510,8 +562,8 @@ function makeTable(host, id, y0 = 222, vh = 290) {
 <ellipse cx="195" cy="380" rx="162" ry="102" fill="url(#${u('lamp')})"/>
 <ellipse class="tint" cx="195" cy="380" rx="162" ry="102" fill="url(#${u('tint')})" opacity="0"/>
 <ellipse class="hot" cx="195" cy="380" rx="84" ry="42" fill="url(#${u('spot')})" opacity="0"/>
-<g class="near"></g></svg><div class="tags"></div><div class="hits"></div>`;
-  const svg = host.firstChild, far = svg.querySelector('.far'), near = svg.querySelector('.near');
+<g class="decks"></g><g class="near"></g></svg><div class="tags"></div><div class="hits"></div>`;
+  const svg = host.firstChild, far = svg.querySelector('.far'), near = svg.querySelector('.near'), dk = svg.querySelector('.decks');
   const tags = host.querySelector('.tags'), hits = host.querySelector('.hits');
   const tint = svg.querySelector('.tint'), hot = svg.querySelector('.hot'), stops = svg.querySelectorAll('.tc');
   let k = 1, key = '', seen = null;
@@ -527,7 +579,7 @@ function makeTable(host, id, y0 = 222, vh = 290) {
       stops.forEach(s => s.setAttribute('stop-color', col));
       tint.animate([{opacity: 0}, {opacity: 1, offset: .25}, {opacity: 0}], {duration: 1100, easing: 'ease-out'});
     },
-    // st: {players:[{id,n,col}], active, hot, me, vote (id môjho hlasu alebo null, ak sa nehlasuje), counts, floor, top, die, anim}
+    // st: {players:[{id,n,col}], decks:[kategórie], active, hot, me, vote (id môjho hlasu alebo null, ak sa nehlasuje), counts, floor, top, die, anim}
     render(st) {
       const sig = JSON.stringify([st, k, fontV]);
       if (sig === key || !host.offsetWidth) return;
@@ -543,10 +595,12 @@ function makeTable(host, id, y0 = 222, vh = 290) {
           '<path d="M-31 8c0-26 13-40 31-40s31 14 31 40v14h-62z" fill="#0A3F48"/>' +
           `<path d="M-27 22c0-16 12-26 27-26s27 10 27 26z" fill="${p.col}"/>` +
           `<circle cy="-14" r="21" fill="${p.col}" stroke="${now ? '#fff' : 'rgba(255,255,255,.35)'}" stroke-width="${now ? 3.5 : 1.5}"/>` +
-          `<text y="-7" text-anchor="middle" font-size="20" font-weight="700" font-family="Familjen Grotesk,system-ui,sans-serif" fill="${ink}">${esc([...p.n][0].toUpperCase())}</text></g>`;
+          `<text y="-7" text-anchor="middle" font-size="20" font-weight="700" font-family="Hanken Grotesk,Familjen Grotesk,system-ui,sans-serif" fill="${ink}">${esc([...p.n][0].toUpperCase())}</text></g>`;
         if (s.far) fh += g; else nh += g;
       }
       far.innerHTML = fh; near.innerHTML = nh;
+      const spots = st.decks ? deckSpots(st.decks, st.die) : [];
+      dk.innerHTML = spots.map(deckSvg).join('');
       // Horúce kreslo: ďalší bod svetla na doske smerom k hráčovi v kresle (ku mne = k bližšiemu kraju)
       const hi = st.hot ? pl.findIndex(p => p.id === st.hot) : -1;
       if (st.hot) {
@@ -561,7 +615,8 @@ function makeTable(host, id, y0 = 222, vh = 290) {
       const els = tags.children, W = 390 * k, placed = [];
       const heads = seats.map(s => ({x: s.x * k, y: (s.y - 14 * s.s - y0) * k, r: 21 * s.s * k + 2}));
       const floor = ((st.floor || 512) - y0) * k, top = -(st.top || 0);
-      const obst = st.die ? [{l: 232 * k, t: (335 - y0) * k, r: 280 * k, b: (380 - y0) * k}] : [];
+      const obst = (st.die ? [{l: 232 * k, t: (335 - y0) * k, r: 280 * k, b: (380 - y0) * k}] : [])
+        .concat(spots.map(d => ({l: (d.x - 17) * k, t: (d.y - 15 - y0) * k, r: (d.x + 17) * k, b: (d.y + 20 - y0) * k})));
       const order = pl.map((_, i) => i); if (ai > 0) { order.splice(ai, 1); order.unshift(ai); }
       for (const i of order) {
         const el = els[i], w = el.offsetWidth, h = el.offsetHeight, s = seats[i], X = s.x * k, Y = (s.y - y0) * k;
@@ -585,10 +640,12 @@ function makeTable(host, id, y0 = 222, vh = 290) {
         b.style.transform = `translate(${fx(s.x * k + 12 * s.s * k)}px,${fx((s.y - 46 * s.s - y0) * k)}px)`;
       }
       // Kto z nás?: hlasuje sa ťuknutím na bustu
-      hits.innerHTML = st.vote == null ? '' : pl.map((p, i) => {
+      // balíčky: ťuknutím sa ukáže, čo je v nich
+      const dz = Math.max(44, 46 * k), dh = spots.map(d => `<button type="button" class="hit dk" data-deck="${d.c}" aria-label="Balíček ${CATS[d.c]}: ${HINT[d.c]}" style="left:${fx(d.x * k - dz / 2)}px;top:${fx((d.y + 2 - y0) * k - dz / 2)}px;width:${fx(dz)}px;height:${fx(dz)}px"></button>`).join('');
+      hits.innerHTML = dh + (st.vote == null ? '' : pl.map((p, i) => {
         const s = seats[i], z = Math.max(44, 62 * s.s * k), X = s.x * k, Y = (s.y - 10 * s.s - y0) * k, sel = st.vote === p.id;
         return `<button type="button" class="hit${sel ? ' sel' : ''}" data-vote="${esc(p.id)}" aria-pressed="${sel}" aria-label="Hlasovať za hráča ${esc(p.n)}" style="left:${fx(X - z / 2)}px;top:${fx(Y - z / 2)}px;width:${fx(z)}px;height:${fx(z)}px"></button>`;
-      }).join('');
+      }).join(''));
     },
   };
 }
@@ -782,7 +839,7 @@ function renderLobby() {
   renderQ();
   $('#lStart').disabled = !ready || n < 2;
   $('#lWait').textContent = !ready ? 'Pripájam sa do hry…' : n < 2 ? 'Na začiatok treba aspoň dvoch hráčov.' : 'Začať môže ktokoľvek z miestnosti.';
-  lTable.render({players: seatList(), anim: true});
+  lTable.render({players: seatList(), anim: true, die: false, decks: deckList()});
 }
 
 function renderQ() {
@@ -824,7 +881,7 @@ function layoutSide() {
       d.style.setProperty('--s', s + 'px'); d.style.left = W / 2 - s / 2 + 'px'; d.style.top = 70 * k - s / 2 + 'px';
     }
   }
-  if (S && code && S.phase === 'lobby') lTable.render({players: seatList(), anim: true});
+  if (S && code && S.phase === 'lobby') lTable.render({players: seatList(), anim: true, die: false, decks: deckList()});
 }
 
 function renderGame() {
@@ -874,8 +931,8 @@ function who(c) {
   if (M().hot) return [mine ? 'Sedíš v horúcom kresle' : `V horúcom kresle je ${nm}`, `Karta ${Math.max(1, 4 - (S.hot || 3))} z 3 · ${mine ? 'odpovedáš ty' : 'odpovedá ' + nm}`];
   return {
     hlbka: [mine ? 'Začínaš ty' : `Začína ${nm}`, 'Na túto kartu odpovedá každý'],
-    iskra: [mine ? 'Odpovedáš ty' : `Odpovedá ${nm}`, 'Ostatní môžu oponovať'],
-    anonie: [mine ? 'Odpovedáš ty' : `Odpovedá ${nm}`, 'Iba áno, alebo nie'],
+    iskra: [mine ? 'Odpovedáš ty' : `Odpovedá ${nm}`, 'Ostatní môžu nesúhlasiť nahlas'],
+    anonie: [mine ? 'Odpovedáš ty' : `Odpovedá ${nm}`, 'Iba áno, alebo nie. Prečo? To sa ešte uvidí'],
     ulet: [mine ? 'Na rade si ty' : `Na rade je ${nm}`, 'Splň úlohu z karty'],
     kto: ['Kto z nás?', 'Každý ukáže na jedného hráča'],
   }[c.c];
@@ -901,16 +958,17 @@ function setCard(anim) {
     cardT = setTimeout(() => { if (!same()) return; fill(c); layout(); el.classList.add('up'); timer(anim); sr(); stamp(); }, 340);
     return;
   }
-  // nová karta: vysunie sa od kocky k tebe, otočí sa, dopadne pečiatka a lampa sa zafarbí
+  // nová karta: vysunie sa z balíčka svojej farby k tebe, otočí sa, dopadne pečiatka a lampa sa zafarbí
   fill(c); el.classList.remove('off', 'up', 'stamp'); layout(); slideCard(el); gTable.tint(CC[c.c]);
   cardT = setTimeout(() => { if (!same()) return; el.classList.add('up'); timer(anim); sr(); stamp(); }, 470);
 }
 
 function slideCard(el) {
   if (!el.animate) return;
-  const k = G.k, nd = M().nodie, dx = G.sx + (nd ? 195 : 256) * k - G.W / 2, dy = G.oy + (nd ? 158 : 135) * k - (G.oy + (G.cy - 222) * k + el.offsetHeight / 2);
+  const m = M(), d = deckSpots(deckList(), !m.nodie).find(x => x.c === el.dataset.c) || {x: 256, y: 357};
+  const k = G.k, dx = G.sx + d.x * k - G.W / 2, dy = G.oy + (d.y - 222) * k - (G.oy + (G.cy - 222) * k + el.offsetHeight / 2);
   el.animate([
-    {transform: `translate(${dx}px,${dy}px) scale(.14)`, opacity: 0},
+    {transform: `translate(${dx}px,${dy}px) scale(.12)`, opacity: 1},
     {transform: `translate(${dx * .45}px,${dy * .45}px) scale(.6)`, opacity: 1, offset: .35},
     {transform: 'translate(0px,0px) scale(1)', opacity: 1},
   ], {duration: 480, easing: 'cubic-bezier(.2,.8,.25,1)'});
@@ -949,7 +1007,7 @@ function renderTable() {
   let counts = null;
   if (kto && !open) { counts = {}; for (const p of online) if (p.vote && p.vote.id === c.n) counts[p.vote.v] = (counts[p.vote.v] || 0) + 1; }
   const mv = myVote && c && myVote.id === c.n ? myVote.v : '';
-  gTable.render({players: seatList(), active: a ? a.id : null, hot: m.hot && a ? a.id : null, vote: open ? mv : null, counts, floor: G.cy - 2, top: G.oy, die: !m.nodie});
+  gTable.render({players: seatList(), active: a ? a.id : null, hot: m.hot && a ? a.id : null, vote: open ? mv : null, counts, floor: G.cy - 2, top: G.oy, die: !m.nodie, decks: deckList()});
 }
 
 function renderVote() {
@@ -1032,11 +1090,25 @@ const ACT = {
   invite: openInvite, share, leave: () => leave(), close: () => $('#inviteDlg').close(),
   fresh: () => { history.replaceState(null, '', location.pathname + location.search); homeUI(); },
 };
+// bublina nad balíčkom: čo v ňom je
+let tipT = 0;
+function hideTip() { clearTimeout(tipT); $('#tip').hidden = true; }
+function showTip(b) {
+  const c = b.dataset.deck, t = $('#tip'), r = b.getBoundingClientRect();
+  t.dataset.c = c; t.style.setProperty('--c', CC[c]);
+  t.innerHTML = `<b><i></i>${CATS[c]}</b>${HINT[c]}`; t.hidden = false;
+  const w = t.offsetWidth, cx = r.left + r.width / 2, l = Math.max(12, Math.min(innerWidth - w - 12, cx - w / 2));
+  t.style.left = l + 'px'; t.style.top = Math.max(8, r.top - t.offsetHeight - 4) + 'px'; t.style.setProperty('--ax', (cx - l) + 'px');
+  clearTimeout(tipT); tipT = setTimeout(hideTip, 5000);
+}
+addEventListener('scroll', hideTip, {passive: true});
 document.addEventListener('click', e => {
   const menu = $('details.menu[open]');
   if (menu && !menu.contains(e.target)) menu.open = false;
-  const b = e.target.closest('[data-act],[data-vote],[data-del]');
+  const b = e.target.closest('[data-act],[data-vote],[data-del],[data-deck]');
+  if (!b || !b.dataset.deck) hideTip();
   if (!b || b.disabled) return;
+  if (b.dataset.deck) return showTip(b);
   if (b.dataset.vote !== undefined) castVote(b.dataset.vote);
   else if (b.dataset.del !== undefined) delQ(b.dataset.del);
   else if (has(ACT, b.dataset.act)) ACT[b.dataset.act]();
@@ -1076,6 +1148,7 @@ addEventListener('offline', () => { if (code) net(false); });
 /* ---------- štart ---------- */
 $('#lModes').insertAdjacentHTML('beforeend', Object.entries(MODES).map(([k, m]) =>
   `<label class="mode"><input type="radio" name="mode" value="${k}"><span><b>${m.n}</b><small>${m.d}</small></span><span class="pips" data-m="${k}" aria-hidden="true"></span></label>`).join(''));
+$('#lDecks').innerHTML = Object.keys(CATS).map(c => `<li data-c="${c}"><i aria-hidden="true">${ICON[c]}</i><b>${CATS[c]}${c === 'kto' ? ' <em>· iba v Hlasovačke</em>' : ''}</b><small>${HINT[c]}</small></li>`).join('');
 $('#name').value = me.n;
 homeUI();
 // iOS 15 nepozná dvh, výšku hry berieme z innerHeight
@@ -1092,6 +1165,26 @@ homeDie.paint(['hlbka', 'iskra', 'anonie', 'ulet', 'kto', 'hlbka']);
 homeDie.show(0, false);
 const homeFrom = () => [-120 * hTable.k, 30 * hTable.k];
 $('#homeDie').addEventListener('click', () => homeDie.show(Math.floor(Math.random() * 6), true, null, homeFrom()));
+/* appka: service worker (inštalácia, rýchle otvorenie) a výzva „pridaj na plochu“ na úvodnej obrazovke */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // nová verzia hry: načíta sa sama, keď práve nehráš
+  let fresh = !navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (fresh) { fresh = false; return; } if (!code) location.reload(); });
+}
+let bip = null;
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = () => matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
+function instUI() {
+  const box = $('#inst'), mobile = matchMedia('(pointer: coarse)').matches;
+  box.hidden = installed() || (!bip && !mobile);
+  $('#instGo').hidden = !bip;
+  $('#instT').textContent = bip ? 'Otvoríš ju jedným ťuknutím ako appku.' : isIOS() ? 'V Safari ťukni na Zdieľať (štvorček so šípkou hore) a vyber „Pridať na plochu“.' : 'V menu prehliadača ⋮ vyber „Pridať na plochu“ alebo „Inštalovať aplikáciu“.';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; instUI(); });
+addEventListener('appinstalled', () => { bip = null; instUI(); });
+$('#instGo').addEventListener('click', async () => { if (!bip) return; const e = bip; bip = null; e.prompt(); try { await e.userChoice; } catch (x) {} instUI(); });
+instUI();
 const saved = sessionStorage.getItem('kpRoom');
 if (saved && me.n && (!hashCode() || hashCode() === saved)) join(saved, false);
 else { render(); layoutSide(); setTimeout(() => homeDie.show(1 + Math.floor(Math.random() * 5), true, null, homeFrom()), 350); }
