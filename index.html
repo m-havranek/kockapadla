@@ -122,7 +122,7 @@ select option{background:var(--deep);color:#fff}
 @keyframes ready{0%,100%{opacity:0;transform:scale(.82)}50%{opacity:1;transform:scale(1)}}
 
 /* hra: stĺpec na výšku obrazovky */
-#game{max-width:430px;height:var(--vh,100vh);margin:0 auto;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overflow:hidden}
+#game{position:fixed;left:0;right:0;top:0;bottom:0;max-width:430px;margin:0 auto;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overflow:hidden}
 .top{flex:none;display:flex;align-items:center;gap:10px;min-height:44px}
 .code{appearance:none;-webkit-appearance:none;flex:none;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:rgba(255,255,255,.13);color:#fff;font:700 17px/1 var(--font);letter-spacing:.1em;cursor:pointer}
 .gmode{flex:1;min-width:0;font-size:14px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -141,6 +141,7 @@ select option{background:var(--deep);color:#fff}
 
 /* karta: leží na bližšom kraji stola, naklonená k tebe */
 .card{position:absolute;left:0;top:0;z-index:3;width:306px}
+.slot{position:absolute;left:0;top:0;z-index:1;display:grid;place-items:center;padding:14px 22px;border:2px dashed rgba(255,255,255,.32);border-radius:18px;color:rgba(255,255,255,.88);font-size:16px;line-height:1.4;text-align:center;text-wrap:balance;transform:perspective(900px) rotateX(9deg);transform-origin:50% 100%}
 .card.off{visibility:hidden;opacity:0}
 .card .tilt{transform:perspective(900px) rotateX(9deg);transform-origin:50% 100%;perspective:1100px}
 .card .inner{position:relative;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.25,1.2,.45,1)}
@@ -371,6 +372,7 @@ dialog h2{margin-bottom:1rem}
   <div class="stage" id="stage">
     <div class="scene" id="gScene"></div>
     <button class="die" type="button" id="gDie" data-act="roll" aria-label="Hoď kockou"></button>
+    <p class="slot" id="slot" aria-hidden="true"></p>
     <div class="card off" id="card">
       <div class="tilt">
         <div class="inner">
@@ -890,10 +892,11 @@ function layout() {
   let cy = 486, k = Math.min(W / 390, 1.1, (H - need) / (cy - 222));
   if (k < .66) { cy = Math.max(446, Math.min(486, 222 + (H - need) / .66)); k = Math.min(W / 390, (H - need) / (cy - 222)); }
   k = Math.max(.5, k);
-  const oy = Math.max(0, (H - (cy - 222) * k - need) * .42), sx = (W - 390 * k) / 2;
+  const oy = Math.max(0, (H - (cy - 222) * k - need) * .34), sx = (W - 390 * k) / 2;
   G.k = k; G.sx = sx; G.oy = oy; G.W = W; G.cy = cy;
   gTable.place(sx, oy, k);
   card.style.left = (W - cw) / 2 + 'px'; card.style.top = oy + (cy - 222) * k + 'px';
+  const sl = $('#slot'); sl.style.left = card.style.left; sl.style.top = card.style.top; sl.style.width = cw + 'px'; sl.style.height = Math.round(cw * .5) + 'px';
   const d = $('#gDie'), s = DIE.s * k;
   d.style.setProperty('--s', s + 'px'); d.style.left = sx + DIE.x * k - s / 2 + 'px'; d.style.top = oy + (DIE.y - 222) * k - s / 2 + 'px';
   if (S && S.phase === 'game') renderTable();
@@ -1030,6 +1033,9 @@ function renderActions() {
     h = `<button class="pill main" type="button" data-act="${more ? 'more' : 'next'}">${more ? 'Ďalšia karta' : 'Ďalší hráč'}</button><button class="pill alt" type="button" data-act="swap">Iná karta</button>`;
   }
   setHTML($('#actions'), h);
+  // prázdne miesto, kam pristane karta: kým karta nie je, povie, čo sa stane
+  const sl = $('#slot'); sl.hidden = !!S.card || !a;
+  if (a && !S.card) sl.textContent = act ? (m.nodie ? 'Ťukni na „Ťahaj kartu“ a z balíčka sem príde otázka.' : 'Hoď kockou. Farba, ktorá padne, vyberie balíček a karta z neho pristane tu.') : `Sem pristane karta, keď ${a.n} ${m.nodie ? 'potiahne' : 'hodí kockou'}.`;
   const [t, sub] = status(a, mine);
   setHTML($('#gStatus'), `<b>${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`);
 }
@@ -1184,9 +1190,6 @@ $('#lModes').insertAdjacentHTML('beforeend', Object.entries(MODES).map(([k, m]) 
 $('#lDecks').innerHTML = Object.keys(CATS).map(c => `<li data-c="${c}"><i aria-hidden="true">${ICON[c]}</i><b>${CATS[c]}${c === 'kto' ? ' <em>· iba v Hlasovačke</em>' : ''}</b><small>${HINT[c]}</small></li>`).join('');
 $('#name').value = me.n;
 homeUI();
-// iOS 15 nepozná dvh, výšku hry berieme z innerHeight
-const setVh = () => document.documentElement.style.setProperty('--vh', innerHeight + 'px');
-addEventListener('resize', setVh); setVh();
 if (window.ResizeObserver) {
   new ResizeObserver(() => layout()).observe($('#stage'));
   new ResizeObserver(() => layout()).observe($('#card'));
