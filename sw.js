@@ -2,7 +2,7 @@
    service worker len umožní inštaláciu a rýchle otvorenie.
    Vlastné súbory: najprv zo siete (vždy najnovšia verzia), bez siete z cache.
    Písma a knižnice z CDN: z cache, kým sú v nej. Pri zmene súborov zvýš V. */
-const V = 'kocka-padla-5';
+const V = 'kocka-padla-6';
 const SHELL = ['./', 'index.html', 'otazky.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));

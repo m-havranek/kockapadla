@@ -122,7 +122,7 @@ select option{background:var(--deep);color:#fff}
 @keyframes ready{0%,100%{opacity:0;transform:scale(.82)}50%{opacity:1;transform:scale(1)}}
 
 /* hra: stĺpec na výšku obrazovky */
-#game{position:fixed;left:0;right:0;top:0;bottom:0;max-width:430px;margin:0 auto;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overflow:hidden}
+#game{position:fixed;left:0;right:0;top:0;bottom:0;max-width:430px;margin:0 auto;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));overflow:hidden}
 .top{flex:none;display:flex;align-items:center;gap:10px;min-height:44px}
 .code{appearance:none;-webkit-appearance:none;flex:none;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:rgba(255,255,255,.13);color:#fff;font:700 17px/1 var(--font);letter-spacing:.1em;cursor:pointer}
 .gmode{flex:1;min-width:0;font-size:14px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -892,7 +892,10 @@ function layout() {
   let cy = 486, k = Math.min(W / 390, 1.1, (H - need) / (cy - 222));
   if (k < .66) { cy = Math.max(446, Math.min(486, 222 + (H - need) / .66)); k = Math.min(W / 390, (H - need) / (cy - 222)); }
   k = Math.max(.5, k);
-  const oy = Math.max(0, (H - (cy - 222) * k - need) * .34), sx = (W - 390 * k) / 2;
+  const ex = Math.max(0, H - (cy - 222) * k - need), oy = ex * .38, sx = (W - 390 * k) / 2;
+  // tlačidlá nesedia na spodku obrazovky, ale tesne pod kartou (s rezervou na dlhšiu kartu, aby neskákali)
+  const rest = H - oy - (cy - 222) * k - Math.max(need, cw * .62);
+  $('#actions').style.transform = rest > 0 ? `translateY(${-Math.round(rest)}px)` : '';
   G.k = k; G.sx = sx; G.oy = oy; G.W = W; G.cy = cy;
   gTable.place(sx, oy, k);
   card.style.left = (W - cw) / 2 + 'px'; card.style.top = oy + (cy - 222) * k + 'px';
