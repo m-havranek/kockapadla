@@ -7,6 +7,14 @@
 <meta name="description" content="Hra na rozhovory pre 2 až 16 ľudí. Kocka vyberie tému, karta otázku a odpovedá sa nahlas.">
 <meta property="og:title" content="Kocka padla">
 <meta property="og:description" content="Hra na rozhovory pre 2 až 16 ľudí. Pripoj sa cez kód od kamaráta.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="sk_SK">
+<meta property="og:url" content="https://m-havranek.github.io/kockaspadla/">
+<meta property="og:image" content="https://m-havranek.github.io/kockaspadla/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Drevený stôl s kockou, balíčkami kariet a menami hráčov">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#073139">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -75,6 +83,9 @@ select option{background:var(--deep);color:#fff}
 .joinrow{display:flex;gap:.6rem}
 .joinrow .pill{flex:1}
 #code{flex:none;width:7.4rem;font:700 1.3rem/1 var(--font);letter-spacing:.22em;text-align:center;text-transform:uppercase}
+.solo{margin-top:1.4rem;padding-top:1.2rem;border-top:1.5px solid rgba(255,255,255,.2)}
+.solo p{margin:0 0 .7rem;font-size:.95rem}
+.pastl{margin-top:.8rem}
 .how{max-width:24rem;margin:2.4rem auto 0;padding:0 0 0 1.4rem;display:grid;gap:.5rem;text-align:left}
 .how li{padding-left:.3rem}
 .how li::marker{font-weight:700}
@@ -141,7 +152,7 @@ select option{background:var(--deep);color:#fff}
 
 /* karta: leží na bližšom kraji stola, naklonená k tebe */
 .card{position:absolute;left:0;top:0;z-index:3;width:306px}
-.slot{position:absolute;left:0;top:0;z-index:1;display:grid;place-items:center;padding:14px 22px;border:2px dashed rgba(255,255,255,.32);border-radius:18px;color:rgba(255,255,255,.88);font-size:16px;line-height:1.4;text-align:center;text-wrap:balance;transform:perspective(900px) rotateX(9deg);transform-origin:50% 100%}
+.slot{position:absolute;left:0;top:0;z-index:1;border-radius:18px;background:rgba(3,22,26,.16);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14);transform:perspective(900px) rotateX(9deg);transform-origin:50% 100%}
 .card.off{visibility:hidden;opacity:0}
 .card .tilt{transform:perspective(900px) rotateX(9deg);transform-origin:50% 100%;perspective:1100px}
 .card .inner{position:relative;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.25,1.2,.45,1)}
@@ -233,6 +244,17 @@ select option{background:var(--deep);color:#fff}
 .qcat{font-size:.85rem;font-weight:600}
 .qcat::before{content:"";display:inline-block;width:.65rem;height:.65rem;margin-right:.4rem;border-radius:2px;background:var(--c)}
 .qlist .link{grid-column:2;grid-row:1/3;align-self:center;font-size:.9rem}
+/* hráči bez mobilu */
+.gform{margin-top:1.6rem}
+.gform .note{margin-top:.5rem;color:rgba(255,255,255,.85)}
+#gList li{align-items:center}
+#gList .link{grid-row:auto}
+.mode.off{opacity:.5;cursor:default}
+/* koniec večera */
+.endh{text-align:center;font-size:clamp(2.4rem,11vw,3.4rem)}
+#end .lede{text-align:center}
+.recap li{grid-template-columns:1fr;padding-right:1rem}
+.erow{display:flex;justify-content:center;gap:1.2rem}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:1.8rem 20px calc(.9rem + env(safe-area-inset-bottom));background:linear-gradient(rgba(7,49,57,0),#073139 42%)}
 .barin{display:grid;gap:.3rem;max-width:390px;margin:0 auto}
 
@@ -265,6 +287,29 @@ dialog::backdrop{background:rgba(3,22,26,.72)}
 dialog h2{margin-bottom:1rem}
 .dbtns{display:grid;justify-items:center;gap:.3rem;margin-top:1rem}
 
+/* notebook a televízor na šírku (trieda .wide z layout()): stôl vľavo, karta vpravo, --u zväčší kartu a písmo */
+#game.wide{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) var(--rc,400px);grid-template-rows:auto minmax(0,1fr) auto var(--ch,300px) auto auto minmax(0,1fr);column-gap:40px;padding-left:28px;padding-right:28px}
+#game.wide .top{grid-column:1/-1}
+#game.wide .stage{grid-column:1/-1;grid-row:2/-1;margin:0 -28px 0 0}
+#game.wide .status{grid-column:2;grid-row:3;z-index:5;margin:0}
+#game.wide .vote{grid-column:2;grid-row:5;z-index:5}
+#game.wide .actions{grid-column:2;grid-row:6;z-index:5;margin-top:0}
+#game.wide .status b{font-size:calc(23px * var(--u,1))}
+#game.wide .status span{font-size:calc(15px * var(--u,1))}
+#game.wide .front{padding:calc(18px * var(--u,1)) calc(20px * var(--u,1)) calc(22px * var(--u,1))}
+#game.wide #cardCat{font-size:calc(16px * var(--u,1))}
+#game.wide #cardCat svg{width:calc(19px * var(--u,1));height:calc(19px * var(--u,1))}
+#game.wide .q{margin-top:calc(12px * var(--u,1));font-size:calc(27px * var(--u,1))}
+#game.wide .q.s2{font-size:calc(23px * var(--u,1))}
+#game.wide .q.s3{font-size:calc(20px * var(--u,1))}
+#game.wide .timer{width:calc(30px * var(--u,1));height:calc(30px * var(--u,1))}
+#game.wide .back svg{width:calc(64px * var(--u,1));height:calc(64px * var(--u,1))}
+#game.wide .ntag{padding:calc(3px * var(--u,1)) calc(7px * var(--u,1)) calc(4px * var(--u,1));font-size:calc(12.5px * var(--u,1));line-height:calc(14px * var(--u,1))}
+#game.wide .badge{min-width:calc(24px * var(--u,1));height:calc(24px * var(--u,1));font-size:calc(14px * var(--u,1));line-height:calc(24px * var(--u,1))}
+#game.wide .gmode{font-size:calc(14px * var(--u,1))}
+#game.wide .code{min-height:calc(44px * var(--u,1));font-size:calc(17px * var(--u,1))}
+#game.wide .actions,#game.wide .actions .pill{min-height:calc(56px * var(--u,1))}
+#game.wide .actions .pill,#game.wide .vote .pill{font-size:calc(1.125rem * var(--u,1))}
 @media (max-height:640px){.status{margin-top:10px;min-height:52px}.status b{font-size:20px}.status span{font-size:14px}.actions{margin-top:8px}}
 @media (prefers-reduced-motion:reduce){
   .die .cube,.card .inner,.toast,.mode,.pill{transition:none!important}
@@ -291,6 +336,11 @@ dialog h2{margin-bottom:1rem}
         <button class="pill alt" type="submit">Pripojiť sa</button>
       </div>
     </form>
+    <div class="solo" id="soloBox">
+      <p>Nemá každý mobil alebo nejde internet?</p>
+      <button class="pill alt wide" type="button" data-act="solo">Hrať na jednom mobile</button>
+    </div>
+    <p class="pastl" id="pastBox" hidden><button class="link" type="button" data-act="past">Otázky z posledného večera</button></p>
     <div class="inst" id="inst" hidden><p><b>Pridaj si Kocku na plochu.</b> <span id="instT"></span></p><button class="pill alt" type="button" id="instGo" hidden>Nainštalovať appku</button></div>
     <p class="join" id="freshBox" hidden><button class="link" type="button" data-act="fresh">Založiť vlastnú hru</button></p>
   </div>
@@ -303,7 +353,7 @@ dialog h2{margin-bottom:1rem}
 </section>
 
 <section class="screen page" id="lobby" hidden>
-  <header class="lhead">
+  <header class="lhead" id="lHead">
     <p class="kicker">Kód hry</p>
     <div class="tiles" id="lCode" role="img"></div>
     <div class="invite">
@@ -320,6 +370,15 @@ dialog h2{margin-bottom:1rem}
     <ul class="sr" id="lPlayers"></ul>
     <div class="note" id="lAlone" hidden><p>Zatiaľ sedíš pri stole sám. Pošli ostatným kód, alebo si hru vyskúšaj so skúšobnými hráčmi. Za nich hádžeš ty, hlasujú sami.</p>
       <div class="bots" role="group" aria-label="Skúšobní hráči"><button type="button" data-bots="0">Nikto</button><button type="button" data-bots="3">+3</button><button type="button" data-bots="7">+7</button><button type="button" data-bots="15">+15</button></div></div>
+    <form class="gform" id="gForm" autocomplete="off">
+      <label class="field" for="gName"><span id="gLabel">Hráč bez mobilu</span></label>
+      <div class="joinrow">
+        <input type="text" id="gName" maxlength="20" placeholder="napr. babka Anka" enterkeyhint="done">
+        <button class="pill alt" type="submit">Pridať</button>
+      </div>
+      <p class="note" id="gNote"></p>
+    </form>
+    <ul class="qlist" id="gList"></ul>
   </section>
   <fieldset class="block" id="lModes"><legend><h2>Mód hry</h2></legend></fieldset>
   <section class="block">
@@ -361,8 +420,10 @@ dialog h2{margin-bottom:1rem}
     <details class="menu">
       <summary aria-label="Menu hry"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
       <div class="menu-list">
-        <button type="button" data-act="invite">Pozvať ďalších hráčov</button>
-        <button type="button" data-act="lobby">Zmeniť mód alebo otázky</button>
+        <button type="button" data-act="invite" id="mInvite">Pozvať ďalších hráčov</button>
+        <button type="button" data-act="next">Posunúť ťah ďalšiemu hráčovi</button>
+        <button type="button" data-act="lobby">Zmeniť mód, hráčov alebo otázky</button>
+        <button type="button" data-act="end">Ukončiť večer</button>
         <button type="button" data-act="leave">Odísť z hry</button>
       </div>
     </details>
@@ -372,7 +433,7 @@ dialog h2{margin-bottom:1rem}
   <div class="stage" id="stage">
     <div class="scene" id="gScene"></div>
     <button class="die" type="button" id="gDie" data-act="roll" aria-label="Hoď kockou"></button>
-    <p class="slot" id="slot" aria-hidden="true"></p>
+    <div class="slot" id="slot" aria-hidden="true"></div>
     <div class="card off" id="card">
       <div class="tilt">
         <div class="inner">
@@ -387,6 +448,17 @@ dialog h2{margin-bottom:1rem}
   </div>
   <section class="vote" id="vote" hidden></section>
   <div class="actions" id="actions"></div>
+</section>
+
+<section class="screen page" id="end" hidden>
+  <h1 class="endh">Koniec večera</h1>
+  <p class="lede" id="eSum"></p>
+  <ol class="qlist recap" id="eList"></ol>
+  <div class="bar"><div class="barin">
+    <button class="pill main wide" type="button" data-act="save" id="eSave">Uložiť otázky</button>
+    <div class="erow" id="eLive"><button class="link" type="button" data-act="lobby">Hrať ďalej</button><button class="link" type="button" data-act="leave">Odísť z hry</button></div>
+    <div class="erow" id="eBack" hidden><button class="link" type="button" data-act="back">Späť</button></div>
+  </div></div>
 </section>
 
 <dialog id="inviteDlg" aria-labelledby="dTitle">
@@ -464,23 +536,36 @@ let myQ = [].concat(load('kpQ', [])).filter(okQ).slice(0, 30);
 let sb = null, ch = null, code = '', S = null, online = [], joined = false, lastGood = 0, myVote = null;
 // Skúšobní hráči: len keď si v miestnosti sám, iba v tvojom mobile (nikam sa neposielajú). Za nich hádžeš ty, hlasujú sami.
 let real = [], bots = 0;
+// solo: celá hra beží v jednom mobile bez internetu. past: prezeráš otázky z minulého večera.
+let solo = false, past = false;
+// Otázky, ktoré tento mobil už videl (aj v minulé večery). Stôl sa im vyhýba, kým má z čoho vyberať.
+let mySeen = [].concat(load('kpSeen', [])).filter(x => typeof x === 'string').slice(-200);
+let hist = [], histKey = ''; // karty tohto večera, ako ich videl tento mobil
+const byT = (a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const BOTN = ['Lenka', 'Tomáš', 'Zuzka', 'Ema', 'Peter', 'Jana', 'Juraj', 'Iva', 'Rado', 'Nikoleta', 'Ján', 'Vierka', 'Marek', 'Alexandra', 'Bohuslav', 'Kristína'];
+// Hráči pri stole: s mobilom (presence), bez mobilu (zoznam v spoločnom stave) a skúšobní.
 function withBots() {
-  if (!bots || !S || real.length !== 1 || real[0].id !== me.id) return real;
-  const names = BOTN.filter(n => n.toLowerCase() !== me.n.toLowerCase()).slice(0, bots), c = S.card;
-  const ids = [me.id].concat(names.map((_, i) => 'bot' + i));
+  let list = real;
+  const gs = S && S.guests ? S.guests.slice(0, Math.max(0, MAXP - real.length)) : [];
+  if (gs.length) list = list.concat(gs.map(g => ({id: g.id, n: g.n, t: g.t, q: [], s: [], vote: null, guest: true}))).sort(byT);
+  if (!bots || !S || solo || real.length !== 1 || real[0].id !== me.id) return list;
+  const names = BOTN.filter(n => !list.some(p => p.n.toLowerCase() === n.toLowerCase())).slice(0, Math.max(0, Math.min(bots, MAXP - list.length))), c = S.card;
+  const ids = list.map(p => p.id).concat(names.map((_, i) => 'bot' + i));
   const vote = i => {
     if (!c || !M().vote || (c.c !== 'anonie' && c.c !== 'kto')) return null;
     const h = (c.n * 7 + i * 13 + c.t.length) % 97;
     return {id: c.n, v: c.c === 'anonie' ? (h % 3 ? 'ano' : 'nie') : ids[h % ids.length]};
   };
-  return real.concat(names.map((n, i) => ({id: 'bot' + i, n, t: me.t + 1 + i, q: [], vote: vote(i), bot: true})));
+  return list.concat(names.map((n, i) => ({id: 'bot' + i, n, t: me.t + 1 + i, q: [], s: [], vote: vote(i), bot: true}))).sort(byT);
 }
+// za skúšobného hráča, hráča bez mobilu a v hre na jednom mobile hádže ktokoľvek
+const canAct = a => !!a && (a.id === me.id || !!a.bot || !!a.guest || solo);
+const voters = () => online.filter(p => !p.guest);
 let born = 0, primed = false, seenRoll = 0, seenCard = 0, shownCard = 0, busy = false, wasMine = false, cardT = 0, toastT = 0, lock = null;
 
 const M = (s = S) => MODES[s && has(MODES, s.mode) ? s.mode : 'klasika'];
 const faces = (s = S) => M(s).f.map(c => c === 'iskra' && s && s.iskra === false ? 'anonie' : c);
-const blank = () => ({v: 0, by: me.id, phase: 'lobby', mode: 'klasika', iskra: true, turn: null, turnT: 0, turnN: 0, hot: 0, k: 0, rev: 0, roll: null, card: null, used: {}});
+const blank = () => ({v: 0, by: me.id, phase: 'lobby', mode: 'klasika', iskra: true, turn: null, turnT: 0, turnN: 0, hot: 0, k: 0, rev: 0, roll: null, card: null, used: {}, guests: []});
 
 /* ---------- kocka ---------- */
 // Kocka leží na stole. Natočenie .tilt dáva stenu, ktorú ORI otočí dopredu, hore.
@@ -687,7 +772,7 @@ async function join(c, fresh) {
   if (!client()) return;
   code = c; sessionStorage.setItem('kpRoom', c); history.replaceState(null, '', '#' + c);
   me.t = +sessionStorage.getItem('kpT' + c) || Date.now(); sessionStorage.setItem('kpT' + c, me.t);
-  S = fresh ? blank() : null; online = []; real = []; joined = false; myVote = null;
+  S = fresh ? blank() : null; online = []; real = []; joined = false; myVote = null; solo = false; past = false; openHist(c);
   primed = false; seenRoll = seenCard = shownCard = 0; busy = false; born = 0;
   render();
   ch = null;
@@ -715,7 +800,7 @@ async function join(c, fresh) {
 }
 
 function send(event, payload) { if (ch && joined) ch.send({type: 'broadcast', event, payload}).catch(() => {}); }
-function track() { if (ch && joined) ch.track({id: me.id, n: me.n, t: me.t, q: myQ, vote: myVote}).catch(() => {}); }
+function track() { if (ch && joined) ch.track({id: me.id, n: me.n, t: me.t, q: myQ, s: mySeen, vote: myVote}).catch(() => {}); }
 
 // Pošle náš stav, ak ho medzitým nikto iný neposlal. Rieši nováčikov aj tých, čo vypadli zo spojenia.
 function later() {
@@ -733,17 +818,18 @@ function recv(p) {
 
 function commit(fn) {
   if (!S) return;
-  if (!joined) { toast('Spojenie sa prerušilo. Skús to o chvíľu znova.'); render(); return; } // inak by to videl iba on
+  if (!joined && !solo) { toast('Spojenie sa prerušilo. Skús to o chvíľu znova.'); render(); return; } // inak by to videl iba on
   const s = JSON.parse(JSON.stringify(S));
   fn(s);
   s.v = S.v + 1; s.by = me.id; S = s; lastGood = Date.now();
-  send('state', S); render();
+  if (solo) sessionStorage.setItem('kpSolo', JSON.stringify(S)); else send('state', S);
+  render();
 }
 
 function sync() {
   const st = ch.presenceState(), list = [];
   for (const k in st) { const p = cleanP(st[k][st[k].length - 1]); if (p) list.push(p); }
-  list.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  list.sort(byT);
   // Nová hra a hneď tam niekto je: kód už patrí inej partii, tak si vyberieme iný.
   if (born && Date.now() - born < 4000 && list.some(p => p.id !== me.id)) { join(newCode(), true); return; }
   const seen = new Map(); // rovnaké mená očíslujeme, aby sa dalo hlasovať za správneho
@@ -760,6 +846,7 @@ function cleanP(m) {
   return {
     id: m.id.slice(0, 40), n: (typeof m.n === 'string' && m.n.trim().slice(0, 20)) || 'Hráč', t: +m.t || 0,
     q: Array.isArray(m.q) ? m.q.filter(okQ).slice(0, 30).map(q => ({id: q.id.slice(0, 12), c: q.c, t: q.t.slice(0, 200)})) : [],
+    s: Array.isArray(m.s) ? m.s.filter(x => typeof x === 'string' && x.length < 8).slice(-200) : [],
     vote: v && typeof v.v === 'string' ? {id: +v.id || 0, v: v.v.slice(0, 40)} : null,
   };
 }
@@ -767,21 +854,22 @@ function cleanP(m) {
 function cleanS(p) {
   if (!p || typeof p !== 'object' || !Number.isFinite(p.v) || typeof p.by !== 'string') return null;
   const num = x => Number.isFinite(+x) ? +x : 0, str = (x, n) => typeof x === 'string' ? x.slice(0, n) : '';
-  const r = p.roll, c = p.card, used = {};
+  const r = p.roll, c = p.card, used = {}, gs = Array.isArray(p.guests) ? p.guests : [];
   for (const k in CATS) if (p.used && Array.isArray(p.used[k])) used[k] = p.used[k].filter(x => typeof x === 'string').slice(0, 600);
   return {
-    v: p.v, by: str(p.by, 40), phase: p.phase === 'game' ? 'game' : 'lobby', mode: has(MODES, p.mode) ? p.mode : 'klasika',
+    v: p.v, by: str(p.by, 40), phase: p.phase === 'game' || p.phase === 'end' ? p.phase : 'lobby', mode: has(MODES, p.mode) ? p.mode : 'klasika',
     iskra: p.iskra !== false, turn: str(p.turn, 40) || null, turnT: num(p.turnT), turnN: num(p.turnN), hot: num(p.hot), k: num(p.k), rev: num(p.rev),
     roll: r && Number.isInteger(r.f) && r.f >= 0 && r.f < 6 ? {n: num(r.n), f: r.f} : null,
-    card: c && has(CATS, c.c) && typeof c.t === 'string' ? {id: str(c.id, 60), c: c.c, t: c.t.slice(0, 240), n: num(c.n)} : null,
+    card: c && has(CATS, c.c) && typeof c.t === 'string' ? {id: str(c.id, 60), c: c.c, t: c.t.slice(0, 240), n: num(c.n), sw: num(c.sw)} : null,
     used,
+    guests: gs.filter(g => g && typeof g.id === 'string' && typeof g.n === 'string' && g.n.trim()).slice(0, MAXP - 1).map(g => ({id: g.id.slice(0, 12), n: g.n.trim().slice(0, 20), t: num(g.t)})),
   };
 }
 
 async function leave(msg) {
   const c = ch;
-  ch = null; code = ''; S = null; online = []; real = []; joined = false; busy = false;
-  sessionStorage.removeItem('kpRoom'); history.replaceState(null, '', location.pathname + location.search);
+  ch = null; code = ''; S = null; online = []; real = []; joined = false; busy = false; solo = false;
+  sessionStorage.removeItem('kpRoom'); sessionStorage.removeItem('kpSolo'); sessionStorage.removeItem('kpHist'); history.replaceState(null, '', location.pathname + location.search);
   net(true);
   if (lock) { lock.release().catch(() => {}); lock = null; }
   homeUI(); render();
@@ -803,6 +891,9 @@ function draw(s, c) {
   const used = s.used[c] = (s.used[c] || []).filter(id => all.some(q => q.id === id));
   let pool = all.filter(q => !used.includes(q.id));
   if (!pool.length) { used.length = 0; pool = all; }
+  // otázky z minulých večerov: najprv tie, ktoré nikto pri stole ešte nevidel
+  const seen = new Set(); for (const p of online) for (const id of p.s || []) seen.add(id);
+  const fresh = pool.filter(q => !seen.has(q.id)); if (fresh.length) pool = fresh;
   const own = pool.filter(q => q.id[0] === 'x'); // vlastné otázky hráčov majú prednosť
   const q = own.length && Math.random() < .5 ? pick(own) : pick(pool);
   used.push(q.id);
@@ -817,7 +908,7 @@ function rollInto(s) {
 }
 function doRoll() {
   if (!S || S.card || busy) return;
-  const a = active(); if (!a || (a.id !== me.id && !a.bot)) return;
+  const a = active(); if (!canAct(a)) return;
   commit(s => { s.turn = a.id; s.turnT = a.t; rollInto(s); });
 }
 function doMore() { if (S && S.card && !busy) commit(s => { s.hot = Math.max(1, s.hot - 1); rollInto(s); }); }
@@ -829,7 +920,7 @@ function doNext() {
     s.turnN++; s.hot = M(s).hot || 0; s.roll = null; s.card = null;
   });
 }
-function doSwap() { if (S && S.card && !busy) commit(s => { s.k++; s.card = {...draw(s, s.card.c), n: s.k}; }); }
+function doSwap() { if (S && S.card && !busy) commit(s => { s.k++; s.card = {...draw(s, s.card.c), n: s.k, sw: s.card.n}; }); }
 function doReveal() { if (S && S.card) commit(s => { s.rev = s.card.n; }); }
 function doStart() {
   if (!S || !online.length) return;
@@ -848,27 +939,70 @@ function screen(id) {
 }
 
 function render() {
-  if (!code) { screen('home'); return; }
+  if (past) { screen('end'); renderEnd(); return; }
+  if (!code && !solo) { screen('home'); return; }
+  if (solo) real = [{id: me.id, n: me.n, t: 0, q: myQ, s: mySeen, vote: null}];
   online = withBots();
   if (!S || S.phase === 'lobby') { screen('lobby'); renderLobby(); }
+  else if (S.phase === 'end') { screen('end'); renderEnd(); }
   else { screen('game'); renderGame(); }
 }
 
 function renderLobby() {
-  codeInto($('#lCode'), code); qrInto($('#lQr'), link());
+  $('#lHead').hidden = solo;
+  if (!solo) { codeInto($('#lCode'), code); qrInto($('#lQr'), link()); }
   const n = online.length, ready = !!S;
   $('#lCount').textContent = n ? `${n} ${pl(n, 'hráč', 'hráči', 'hráčov')} pri stole` : 'Pripájam sa…';
   setHTML($('#lPlayers'), online.map(p => `<li>${esc(p.n)}${p.id === me.id ? ' (ty)' : ''}</li>`).join(''));
   const alone = real.length === 1 && real[0].id === me.id;
-  $('#lAlone').hidden = !alone || !ready;
+  $('#lAlone').hidden = !alone || !ready || solo;
+  const gs = ready ? S.guests : [];
+  $('#gLabel').textContent = solo ? 'Kto ďalší hrá?' : 'Hráč bez mobilu';
+  $('#gNote').textContent = solo ? 'Mobil si budete podávať. Každý, kto je na ťahu, hodí kockou a prečíta kartu nahlas.' : 'Za hráča bez mobilu hodí kockou ktokoľvek z vás, keď je na ťahu.';
+  $('#gForm').hidden = !ready || n >= MAXP;
+  setHTML($('#gList'), gs.map(g => `<li><span>${esc(g.n)}</span><button type="button" class="link" data-guest="${esc(g.id)}">Odstrániť</button></li>`).join(''));
   for (const b of document.querySelectorAll('[data-bots]')) b.setAttribute('aria-pressed', +b.dataset.bots === bots);
-  for (const r of document.querySelectorAll('#lModes input')) { r.checked = ready && r.value === S.mode; r.disabled = !ready; r.parentNode.classList.toggle('on', r.checked); }
+  // hlasuje sa tajne vo vlastnom mobile, tak Hlasovačka na jednom mobile nejde
+  for (const r of document.querySelectorAll('#lModes input')) { r.checked = ready && r.value === S.mode; r.disabled = !ready || (solo && !!MODES[r.value].vote); r.parentNode.classList.toggle('on', r.checked); r.parentNode.classList.toggle('off', r.disabled && ready); }
   for (const el of document.querySelectorAll('#lModes .pips')) setHTML(el, faces({mode: el.dataset.m, iskra: !S || S.iskra}).map(c => `<i data-c="${c}"></i>`).join(''));
   $('#lIskra').checked = !S || S.iskra; $('#lIskra').disabled = !ready;
   renderQ();
   $('#lStart').disabled = !ready || !n;
-  $('#lWait').textContent = !ready ? 'Pripájam sa do hry…' : alone ? (bots ? 'Skúšobná hra so skúšobnými hráčmi.' : 'Hráš sám, na skúšku.') : 'Začať môže ktokoľvek z miestnosti.';
+  $('#lWait').textContent = !ready ? 'Pripájam sa do hry…' : solo ? (n > 1 ? 'Hra na jednom mobile, aj bez internetu.' : 'Pridaj ostatných hráčov, potom začni.') : alone && !S.guests.length ? (bots ? 'Skúšobná hra so skúšobnými hráčmi.' : 'Hráš sám, na skúšku.') : 'Začať môže ktokoľvek z miestnosti.';
   lTable.render({players: seatList(), anim: true, die: false, decks: deckList()});
+}
+
+// Koniec večera: každý mobil ukáže otázky, ktoré sa na ňom ukázali, a odloží si ich aj na neskôr.
+function endList() {
+  const last = past ? load('kpLast', null) : null;
+  return past ? {d: last && +last.d || Date.now(), l: last && Array.isArray(last.l) ? last.l.filter(x => x && has(CATS, x.c) && typeof x.t === 'string') : []} : {d: Date.now(), l: hist};
+}
+function renderEnd() {
+  const {d, l} = endList(), n = l.length;
+  $('#end h1').textContent = past ? 'Posledný večer' : 'Koniec večera';
+  $('#eSum').textContent = !n ? 'Na tomto mobile sa žiadna otázka neukázala.' : (past ? `Večer ${new Date(d).toLocaleDateString('sk-SK')}: ` : 'Dnes ') + `${pl(n, 'padla', 'padli', 'padlo')} ${n} ${pl(n, 'otázka', 'otázky', 'otázok')}.` + (past ? '' : ' Ostanú v tomto mobile aj na úvodnej obrazovke.');
+  setHTML($('#eList'), l.map(h => `<li data-c="${h.c}"><span class="qcat">${CATS[h.c]}</span><span>${esc(h.t)}</span></li>`).join(''));
+  $('#eSave').hidden = !n; $('#eLive').hidden = past; $('#eBack').hidden = !past;
+}
+async function saveHist() {
+  const {d, l} = endList(), day = new Date(d).toLocaleDateString('sk-SK');
+  const text = `Kocka padla, ${day}\n\n` + l.map((h, i) => `${i + 1}. ${CATS[h.c]}: ${h.t}`).join('\n') + '\n';
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({title: 'Kocka padla', text}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'})); a.download = `kocka-padla-${day.replace(/\W+/g, '-')}.txt`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Otázky sú uložené v súbore.');
+}
+
+// Hra na jednom mobile: bez spojenia, stav sa drží iba v tejto karte prehliadača.
+function startSolo(saved) {
+  if (!saved) sessionStorage.removeItem('kpHist');
+  solo = true; past = false; code = ''; ch = null; joined = false; bots = 0; myVote = null;
+  primed = false; seenRoll = seenCard = shownCard = 0; busy = false;
+  S = (saved && cleanS(saved)) || blank();
+  sessionStorage.setItem('kpSolo', JSON.stringify(S)); openHist('solo');
+  history.replaceState(null, '', location.pathname + location.search);
+  render(); wake();
 }
 
 function renderQ() {
@@ -879,12 +1013,15 @@ function renderQ() {
 
 const gDie = makeDie($('#gDie'));
 const gTable = makeTable($('#gScene'), 'g'), lTable = makeTable($('#lScene'), 'l'), hTable = makeTable($('#hScene'), 'h', 318, 194);
-const G = {k: 1, sx: 0, oy: 0, W: 0, cy: 486};
+const G = {k: 1, sx: 0, oy: 0, W: 0, cy: 486, cx: 0, ct: 0, wide: false};
 
 // Scéna sa prispôsobí výške: stôl je čo najväčší tak, aby sa pod neho zmestila karta.
 function layout() {
+  const g = $('#game'), wide = innerWidth >= 900 && innerWidth > innerHeight * 1.2;
+  if (wide !== G.wide) { G.wide = wide; g.classList.toggle('wide', wide); if (!wide) g.style.removeProperty('--u'); }
   const st = $('#stage'), W = st.clientWidth, H = st.clientHeight;
   if (!W || !H) return;
+  if (wide) return layoutWide(st, W, H);
   const card = $('#card'), cw = Math.round(Math.min(W * .785, 340));
   card.style.width = cw + 'px';
   const need = Math.max(card.offsetHeight, cw * .5) + 4;
@@ -896,10 +1033,30 @@ function layout() {
   // tlačidlá nesedia na spodku obrazovky, ale tesne pod kartou (s rezervou na dlhšiu kartu, aby neskákali)
   const rest = H - oy - (cy - 222) * k - Math.max(need, cw * .62);
   $('#actions').style.transform = rest > 0 ? `translateY(${-Math.round(rest)}px)` : '';
-  G.k = k; G.sx = sx; G.oy = oy; G.W = W; G.cy = cy;
+  placeAll(sx, oy, k, cy, (W - cw) / 2, oy + (cy - 222) * k, cw, W);
+}
+// Notebook a televízor na šírku: stôl vľavo cez celú výšku, karta a tlačidlá vpravo, všetko väčšie.
+function layoutWide(st, W, H) {
+  const g = $('#game'), card = $('#card');
+  const rc = Math.round(Math.min(560, Math.max(340, W * .32)));
+  g.style.setProperty('--rc', rc + 'px');
+  const u = Math.max(1, Math.min(rc / 306, (H - 250) / 300, 2.2));
+  g.style.setProperty('--u', u.toFixed(3));
+  const cw = Math.round(Math.min(rc, 306 * u));
+  card.style.width = cw + 'px';
+  const res = Math.max(card.offsetHeight, cw * .62) + 4;
+  g.style.setProperty('--ch', Math.ceil(res) + 28 + 'px'); // miesto pre kartu medzi stavom a tlačidlami
+  const sb = st.getBoundingClientRect(), stt = $('#gStatus').getBoundingClientRect();
+  const rx = stt.left - sb.left, cl = rx + (rc - cw) / 2, ct = stt.bottom - sb.top + 14;
+  const Wl = rx - 24, k = Math.max(.5, Math.min(Wl / 390, (H - 20) / 300, 3));
+  $('#actions').style.transform = '';
+  placeAll((Wl - 390 * k) / 2, (H - 300 * k) / 2 + 10 * k, k, 560, cl, ct, cw, W);
+}
+function placeAll(sx, oy, k, cy, cl, ct, cw, W) {
+  G.k = k; G.sx = sx; G.oy = oy; G.W = W; G.cy = cy; G.cx = cl + cw / 2; G.ct = ct;
   gTable.place(sx, oy, k);
-  card.style.left = (W - cw) / 2 + 'px'; card.style.top = oy + (cy - 222) * k + 'px';
-  const sl = $('#slot'); sl.style.left = card.style.left; sl.style.top = card.style.top; sl.style.width = cw + 'px'; sl.style.height = Math.round(cw * .5) + 'px';
+  const card = $('#card'); card.style.left = cl + 'px'; card.style.top = ct + 'px';
+  const sl = $('#slot'); sl.style.left = cl + 'px'; sl.style.top = ct + 'px'; sl.style.width = cw + 'px'; sl.style.height = Math.round(cw * .5) + 'px';
   const d = $('#gDie'), s = DIE.s * k;
   d.style.setProperty('--s', s + 'px'); d.style.left = sx + DIE.x * k - s / 2 + 'px'; d.style.top = oy + (DIE.y - 222) * k - s / 2 + 'px';
   if (S && S.phase === 'game') renderTable();
@@ -919,7 +1076,8 @@ function layoutSide() {
 
 function renderGame() {
   const m = M(), a = active(), mine = !!a && a.id === me.id;
-  const tag = $('#gCode'); tag.textContent = code; tag.setAttribute('aria-label', `Kód hry ${code}. Pozvať ďalších hráčov`);
+  const tag = $('#gCode'); tag.hidden = $('#mInvite').hidden = solo;
+  if (!solo) { tag.textContent = code; tag.setAttribute('aria-label', `Kód hry ${code}. Pozvať ďalších hráčov`); }
   $('#gMode').textContent = `${online.length} pri stole · ${m.n}`;
   setHTML($('#gPlayers'), online.map(p => `<li>${esc(p.n)}${p.id === me.id ? ' (ty)' : ''}${p === a ? ', na ťahu' : ''}</li>`).join(''));
   $('#game').classList.toggle('nodie', !!m.nodie);
@@ -945,8 +1103,8 @@ function dieFrom() {
   return [(s.x - DIE.x) * G.k, (s.y - DIE.y) * G.k];
 }
 
-function voteOn(c = S.card) { return !!c && !busy && !!M().vote && (c.c === 'anonie' || c.c === 'kto'); }
-function voteOpen(c) { const n = online.filter(p => p.vote && p.vote.id === c.n).length; return S.rev !== c.n && (n < online.length || !online.length); }
+function voteOn(c = S.card) { return !!c && !busy && !solo && !!M().vote && (c.c === 'anonie' || c.c === 'kto'); }
+function voteOpen(c) { const v = voters(), n = v.filter(p => p.vote && p.vote.id === c.n).length; return S.rev !== c.n && (n < v.length || !v.length); }
 
 // [nadpis, podnadpis] stavu hore v strede
 function status(a, mine) {
@@ -955,13 +1113,16 @@ function status(a, mine) {
   if (busy) return [mine ? 'Hádžeš kockou' : `Hádže ${a.n}`, 'Kocka sa kotúľa…'];
   if (S.card) return who(S.card);
   if (a.bot) return [`Na ťahu je ${a.n}`, `Skúšobný hráč · ${m.nodie ? 'ťahaj kartu' : 'hoď kockou'} zaňho`];
+  if (solo && !mine) return [`Na ťahu je ${a.n}`, 'Podajte mobil ďalej'];
+  if (a.guest) return [`Na ťahu je ${a.n}`, `Hráč bez mobilu · ${m.nodie ? 'kartu potiahne' : 'kockou hodí'} ktokoľvek z vás`];
   if (m.hot) return [mine ? 'Sedíš v horúcom kresle' : `V horúcom kresle je ${a.n}`, 'Na rade sú tri karty za sebou'];
-  return mine ? ['Si na ťahu', m.nodie ? 'Potiahni si kartu' : 'Ťukni na kocku a hoď'] : [`Na ťahu je ${a.n}`, m.nodie ? 'Čakáme, kým potiahne kartu' : 'Čakáme, kým hodí kockou'];
+  // čo znamená farba na kocke, povie hra iba pred prvým hodom; potom stačí tlačidlo
+  return mine ? ['Si na ťahu', S.k ? '' : m.nodie ? 'Všetky otázky sú z balíčka Hĺbka' : 'Farba, ktorá padne, vyberie balíček'] : [`Na ťahu je ${a.n}`, m.nodie ? 'Čakáme, kým potiahne kartu' : 'Čakáme, kým hodí kockou'];
 }
 
 function who(c) {
   const a = active(), mine = !!a && a.id === me.id, nm = a ? a.n : 'hráč na ťahu';
-  if (voteOn(c)) return voteOpen(c) ? ['Hlasuje každý', `${c.c === 'kto' ? 'Tajne ťukni na hráča' : 'Tajne vo svojom mobile'} · hlasovalo ${online.filter(p => p.vote && p.vote.id === c.n).length} z ${online.length}`] : ['Výsledok hlasovania', c.c === 'kto' ? 'Počet hlasov je pri každom hráčovi' : 'Takto hlasoval celý stôl'];
+  if (voteOn(c)) return voteOpen(c) ? ['Hlasuje každý', `${c.c === 'kto' ? 'Tajne ťukni na hráča' : 'Tajne vo svojom mobile'} · hlasovalo ${online.filter(p => p.vote && p.vote.id === c.n).length} z ${voters().length}`] : ['Výsledok hlasovania', c.c === 'kto' ? 'Počet hlasov je pri každom hráčovi' : 'Takto hlasoval celý stôl'];
   if (M().hot) return [mine ? 'Sedíš v horúcom kresle' : `V horúcom kresle je ${nm}`, `Karta ${Math.max(1, 4 - (S.hot || 3))} z 3 · ${mine ? 'odpovedáš ty' : 'odpovedá ' + nm}`];
   return {
     hlbka: [mine ? 'Začínaš ty' : `Začína ${nm}`, 'Na túto kartu odpovedá každý'],
@@ -972,6 +1133,20 @@ function who(c) {
   }[c.c];
 }
 
+// Karta, ktorú tento mobil ukázal: pribudne do zoznamu večera a medzi videné otázky.
+function note(c) {
+  hist = hist.filter(h => h.n !== c.n && h.n !== c.sw); // vymenená karta („Iná karta“) sa nepočíta
+  hist.push({c: c.c, t: c.t, n: c.n});
+  hist = hist.slice(-300);
+  // zoznam sa ukladá priebežne, aby neprepadol, keď niekto appku iba zavrie
+  try { sessionStorage.setItem('kpHist', JSON.stringify({r: histKey, l: hist})); localStorage.setItem('kpLast', JSON.stringify({d: Date.now(), l: hist})); } catch {}
+  if (c.id[0] !== 'x' && !mySeen.includes(c.id)) { mySeen = mySeen.concat(c.id).slice(-200); localStorage.setItem('kpSeen', JSON.stringify(mySeen)); }
+}
+function openHist(key) {
+  let h = null; try { h = JSON.parse(sessionStorage.getItem('kpHist')); } catch {}
+  histKey = key; hist = h && h.r === key && Array.isArray(h.l) ? h.l.filter(x => x && has(CATS, x.c) && typeof x.t === 'string') : [];
+}
+
 function hideCard() { const el = $('#card'); el.classList.add('off'); el.classList.remove('up', 'stamp'); }
 
 function setCard(anim) {
@@ -980,6 +1155,7 @@ function setCard(anim) {
   if (n === shownCard) return;
   shownCard = n; clearTimeout(cardT);
   if (!c) { hideCard(); timer(false); return; }
+  note(c);
   const same = () => S && S.card && S.card.n === n;
   const sr = () => { $('#sr').textContent = `${CATS[c.c]}: ${c.t}`; };
   const stamp = () => { cardT = setTimeout(() => { if (same()) el.classList.add('stamp'); }, 400); };
@@ -1002,7 +1178,7 @@ function slideCard(el) {
   if (!el.animate) return;
   const d = deckSpots(deckList()).find(x => x.c === el.dataset.c) || {x: DIE.x, y: DIE.y, r: 0};
   const k = G.k, w = el.offsetWidth, h = el.offsetHeight;
-  const dx = G.sx + d.x * k - G.W / 2, dy = G.oy + (d.y - 222) * k - (G.oy + (G.cy - 222) * k + h / 2);
+  const dx = G.sx + d.x * k - G.cx, dy = G.oy + (d.y - 222) * k - (G.ct + h / 2);
   const sx = DCARD.w * k / w, sy = DCARD.h * k / h, lift = 26 * k;
   el.animate([
     {transform: `translate(${dx}px,${dy}px) rotate(${d.r}deg) scale(${sx},${sy * .62})`, easing: 'cubic-bezier(.3,0,.4,1)'},
@@ -1026,19 +1202,19 @@ function timer(go) {
 }
 
 function renderActions() {
-  const a = active(), mine = !!a && a.id === me.id, m = M(), act = mine || (!!a && !!a.bot);
+  const a = active(), mine = !!a && a.id === me.id, m = M(), act = canAct(a);
   const d = $('#gDie'); d.disabled = busy || !!S.card || !act; d.classList.toggle('ready', !d.disabled);
+  // Tlačidlá má iba ten, kto je na ťahu, aby nikto iný omylom nezrušil kartu uprostred odpovede.
+  // Keď hráčovi na ťahu vypadne mobil, ťah posunie ktokoľvek v menu.
   let h = '';
-  if (busy || !a) h = '';
-  else if (!S.card) h = act ? `<button class="pill main wide" type="button" data-act="roll">${m.nodie ? 'Ťahaj kartu' : 'Hoď kockou'}</button>` : '';
+  if (busy || !act) h = '';
+  else if (!S.card) h = `<button class="pill main wide" type="button" data-act="roll">${m.nodie ? 'Ťahaj kartu' : 'Hoď kockou'}</button>`;
   else {
     const more = m.hot && S.hot > 1;
     h = `<button class="pill main" type="button" data-act="${more ? 'more' : 'next'}">${more ? 'Ďalšia karta' : 'Ďalší hráč'}</button><button class="pill alt" type="button" data-act="swap">Iná karta</button>`;
   }
   setHTML($('#actions'), h);
-  // prázdne miesto, kam pristane karta: kým karta nie je, povie, čo sa stane
-  const sl = $('#slot'); sl.hidden = !!S.card || !a;
-  if (a && !S.card) sl.textContent = act ? (m.nodie ? 'Ťukni na „Ťahaj kartu“ a z balíčka sem príde otázka.' : 'Hoď kockou. Farba, ktorá padne, vyberie balíček a karta z neho pristane tu.') : `Sem pristane karta, keď ${a.n} ${m.nodie ? 'potiahne' : 'hodí kockou'}.`;
+  $('#slot').hidden = !!S.card || !a; // prázdne miesto, kam pristane karta
   const [t, sub] = status(a, mine);
   setHTML($('#gStatus'), `<b>${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}`);
 }
@@ -1060,7 +1236,7 @@ function renderVote() {
   const votes = online.filter(p => p.vote && p.vote.id === c.n);
   const mv = myVote && myVote.id === c.n ? myVote.v : '';
   const open = voteOpen(c);
-  const count = `Hlasovalo ${votes.length} z ${online.length}.`;
+  const count = `Hlasovalo ${votes.length} z ${voters().length}.`;
   const btn = (v, t, cls) => `<button type="button" class="pill ${cls}${mv === v ? ' sel' : ''}" data-vote="${esc(v)}" aria-pressed="${mv === v}">${esc(t)}</button>`;
   let h;
   const reveal = '<button type="button" class="link" data-act="reveal">Ukázať výsledok</button>';
@@ -1106,17 +1282,19 @@ function toast(msg) {
 }
 function net(ok) { $('#net').hidden = ok; }
 async function wake() { // obrazovka nezhasne, kým je hra otvorená
-  if (!code || lock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  if ((!code && !solo) || lock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
   try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
 }
 
 function homeUI() {
   const hc = hashCode();
   $('#homeGo').textContent = hc ? `Pripojiť sa do hry ${hc}` : 'Založiť hru';
-  $('#joinForm').hidden = !!hc; $('#freshBox').hidden = !hc;
+  $('#joinForm').hidden = $('#soloBox').hidden = !!hc; $('#freshBox').hidden = !hc;
+  $('#pastBox').hidden = !load('kpLast', null);
 }
+const cleanName = v => v.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
 function getName() {
-  const n = $('#name').value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  const n = cleanName($('#name').value);
   if (!n) { toast('Najprv napíš svoje meno.'); $('#name').focus(); return ''; }
   me.n = n; sessionStorage.setItem('kpName', n); localStorage.setItem('kpName', n);
   return n;
@@ -1130,6 +1308,9 @@ const ACT = {
   roll: doRoll, more: doMore, next: doNext, swap: doSwap, reveal: doReveal, start: doStart, lobby: toLobby,
   invite: openInvite, share, leave: () => leave(), close: () => $('#inviteDlg').close(),
   fresh: () => { history.replaceState(null, '', location.pathname + location.search); homeUI(); },
+  solo: () => { if (getName()) startSolo(null); },
+  end: () => { if (S) commit(s => { s.phase = 'end'; s.roll = null; s.card = null; }); },
+  save: saveHist, past: () => { past = true; render(); }, back: () => { past = false; render(); },
 };
 // bublina nad balíčkom: čo v ňom je
 let tipT = 0;
@@ -1146,13 +1327,14 @@ addEventListener('scroll', hideTip, {passive: true});
 document.addEventListener('click', e => {
   const menu = $('details.menu[open]');
   if (menu && !menu.contains(e.target)) menu.open = false;
-  const b = e.target.closest('[data-act],[data-vote],[data-del],[data-deck],[data-bots]');
+  const b = e.target.closest('[data-act],[data-vote],[data-del],[data-deck],[data-bots],[data-guest]');
   if (!b || !b.dataset.deck) hideTip();
   if (!b || b.disabled) return;
   if (b.dataset.bots) { bots = +b.dataset.bots; return render(); }
   if (b.dataset.deck) return showTip(b);
   if (b.dataset.vote !== undefined) castVote(b.dataset.vote);
   else if (b.dataset.del !== undefined) delQ(b.dataset.del);
+  else if (b.dataset.guest !== undefined) { const id = b.dataset.guest; commit(s => { s.guests = s.guests.filter(g => g.id !== id); }); }
   else if (has(ACT, b.dataset.act)) ACT[b.dataset.act]();
   if (menu && menu.contains(b)) menu.open = false;
 });
@@ -1166,6 +1348,15 @@ $('#joinForm').addEventListener('submit', e => {
   const c = cleanCode($('#code').value);
   if (c.length < 4) { toast('Kód hry má štyri písmená.'); $('#code').focus(); return; }
   join(c, false);
+});
+$('#gForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = cleanName($('#gName').value);
+  if (!n || !S) { $('#gName').focus(); return; }
+  if (online.some(p => p.n.toLowerCase() === n.toLowerCase())) { toast('Hráč s týmto menom už pri stole sedí.'); return; }
+  if (online.length >= MAXP) { toast('Pri stole môže byť najviac 16 hráčov.'); return; }
+  commit(s => { s.guests.push({id: 'g' + rid(6), n, t: Date.now()}); });
+  $('#gName').value = '';
 });
 $('#code').addEventListener('input', e => { e.target.value = cleanCode(e.target.value); });
 $('#lModes').addEventListener('change', e => { if (e.target.name === 'mode') commit(s => { s.mode = e.target.value; }); });
@@ -1196,6 +1387,8 @@ homeUI();
 if (window.ResizeObserver) {
   new ResizeObserver(() => layout()).observe($('#stage'));
   new ResizeObserver(() => layout()).observe($('#card'));
+  new ResizeObserver(() => { if (G.wide) layout(); }).observe($('#gStatus')); // na šírku stav posúva kartu
+  new ResizeObserver(() => { if (G.wide) layout(); }).observe($('#vote'));
   const side = new ResizeObserver(() => layoutSide()); side.observe($('#lStage')); side.observe($('#hStage'));
 } else addEventListener('resize', () => { layout(); layoutSide(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fontV++; layout(); layoutSide(); });
@@ -1209,7 +1402,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.register('sw.js').catch(() => {});
   // nová verzia hry: načíta sa sama, keď práve nehráš
   let fresh = !navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (fresh) { fresh = false; return; } if (!code) location.reload(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (fresh) { fresh = false; return; } if (!code && !solo) location.reload(); });
 }
 let bip = null;
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1225,7 +1418,9 @@ addEventListener('appinstalled', () => { bip = null; instUI(); });
 $('#instGo').addEventListener('click', async () => { if (!bip) return; const e = bip; bip = null; e.prompt(); try { await e.userChoice; } catch (x) {} instUI(); });
 instUI();
 const saved = sessionStorage.getItem('kpRoom');
-if (saved && me.n && (!hashCode() || hashCode() === saved)) join(saved, false);
+let soloSaved = null; try { soloSaved = JSON.parse(sessionStorage.getItem('kpSolo')); } catch {}
+if (soloSaved && me.n && !hashCode()) startSolo(soloSaved);
+else if (saved && me.n && (!hashCode() || hashCode() === saved)) join(saved, false);
 else { render(); layoutSide(); setTimeout(() => homeDie.show(1 + Math.floor(Math.random() * 5), true, null, homeFrom()), 350); }
 </script>
 </body>
