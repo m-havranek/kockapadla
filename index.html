@@ -2,9 +2,11 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://akqxhunpxyeoblkzdrpd.supabase.co wss://akqxhunpxyeoblkzdrpd.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kocka padla</title>
 <meta name="description" content="Hra na rozhovory pre 2 až 16 ľudí. Kocka vyberie tému, karta otázku a odpovedá sa nahlas.">
+<link rel="canonical" href="https://m-havranek.github.io/kockaspadla/">
 <meta property="og:title" content="Kocka padla">
 <meta property="og:description" content="Hra na rozhovory pre 2 až 16 ľudí. Pripoj sa cez kód od kamaráta.">
 <meta property="og:type" content="website">
@@ -23,6 +25,7 @@
 <meta name="apple-mobile-web-app-title" content="Kocka padla">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kocka padla","url":"https://m-havranek.github.io/kockaspadla/","description":"Hra na rozhovory pre 2 až 16 ľudí. Kocka vyberie tému, karta otázku a odpovedá sa nahlas.","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":"sk","image":"https://m-havranek.github.io/kockaspadla/og.jpg","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&display=swap">
@@ -85,6 +88,7 @@ select option{background:var(--deep);color:#fff}
 #code{flex:none;width:7.4rem;font:700 1.3rem/1 var(--font);letter-spacing:.22em;text-align:center;text-transform:uppercase}
 .solo{margin-top:1.4rem;padding-top:1.2rem;border-top:1.5px solid rgba(255,255,255,.2)}
 .solo p{margin:0 0 .7rem;font-size:.95rem}
+.lo{display:inline-block;width:.6em;height:.6em;vertical-align:-.07em;margin:0 .01em}
 .pastl{margin-top:.8rem}
 .how{max-width:24rem;margin:2.4rem auto 0;padding:0 0 0 1.4rem;display:grid;gap:.5rem;text-align:left}
 .how li{padding-left:.3rem}
@@ -138,6 +142,8 @@ select option{background:var(--deep);color:#fff}
 .code{appearance:none;-webkit-appearance:none;flex:none;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:rgba(255,255,255,.13);color:#fff;font:700 17px/1 var(--font);letter-spacing:.1em;cursor:pointer}
 .gmode{flex:1;min-width:0;font-size:14px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .menu{position:relative;flex:none}
+.endb{flex:none;padding:.4rem .95rem}
+@media (max-width:359px){.gmode{visibility:hidden}}
 .menu summary{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.13);list-style:none;cursor:pointer}
 .menu summary::-webkit-details-marker{display:none}
 .menu-list{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:15rem;padding:6px;border-radius:16px;background:var(--stone);box-shadow:0 18px 40px rgba(0,0,0,.45)}
@@ -204,6 +210,8 @@ select option{background:var(--deep);color:#fff}
 
 /* lobby */
 .lhead{text-align:center}
+.lnav{margin:-.5rem 0 .8rem -.6rem}
+.lback{display:inline-flex;align-items:center;gap:.15rem;text-decoration:none}
 .kicker{margin-bottom:.8rem;font-weight:600;color:rgba(255,255,255,.85)}
 .tiles{display:flex;justify-content:center;gap:.5rem}
 .tiles span{display:grid;place-items:center;width:3.5rem;height:3.8rem;border-radius:12px;background:var(--stone);color:var(--ink);font:700 2.2rem/1 var(--font);box-shadow:0 2px 0 var(--stone2),0 12px 22px rgba(0,0,0,.3);transform:rotate(var(--r))}
@@ -307,6 +315,7 @@ dialog h2{margin-bottom:1rem}
 #game.wide .ntag{padding:calc(3px * var(--u,1)) calc(7px * var(--u,1)) calc(4px * var(--u,1));font-size:calc(12.5px * var(--u,1));line-height:calc(14px * var(--u,1))}
 #game.wide .badge{min-width:calc(24px * var(--u,1));height:calc(24px * var(--u,1));font-size:calc(14px * var(--u,1));line-height:calc(24px * var(--u,1))}
 #game.wide .gmode{font-size:calc(14px * var(--u,1))}
+#game.wide .endb{min-height:calc(44px * var(--u,1));font-size:calc(1rem * var(--u,1));padding:0 calc(.95rem * var(--u,1))}
 #game.wide .code{min-height:calc(44px * var(--u,1));font-size:calc(17px * var(--u,1))}
 #game.wide .actions,#game.wide .actions .pill{min-height:calc(56px * var(--u,1))}
 #game.wide .actions .pill,#game.wide .vote .pill{font-size:calc(1.125rem * var(--u,1))}
@@ -320,8 +329,8 @@ dialog h2{margin-bottom:1rem}
 </head>
 <body>
 
-<section class="screen page" id="home">
-  <h1>Kocka padla</h1>
+<main class="screen page" id="home">
+  <h1 aria-label="Kocka padla"><span aria-hidden="true">K<svg class="lo" viewBox="12 14 76 76" focusable="false"><g transform="rotate(-8 50 50)"><rect x="18" y="22" width="64" height="64" rx="15" fill="#16302f"/><g transform="translate(18 18) scale(64)"><rect x=".035" y=".035" width=".93" height=".93" rx=".2" fill="#2e5fd6"/><g transform="translate(0.2 0.2) scale(0.024999999999999998)"><circle cx="12" cy="12" r="9.6" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="5.4" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="1.8" fill="#fff"/></g></g></g></svg>cka padla</span></h1>
   <p class="lede">Hra na rozhovory pre 2 až 16 ľudí. Kocka vyberie tému, karta otázku a odpovedá sa nahlas.</p>
   <div class="hstage" id="hStage"><div class="scene" id="hScene"></div><button class="die" id="homeDie" type="button" aria-label="Hodiť kockou na skúšku"></button></div>
   <div class="sheet">
@@ -337,7 +346,7 @@ dialog h2{margin-bottom:1rem}
       </div>
     </form>
     <div class="solo" id="soloBox">
-      <p>Nemá každý mobil alebo nejde internet?</p>
+      <p>Nejde internet alebo nemá každý mobil?</p>
       <button class="pill alt wide" type="button" data-act="solo">Hrať na jednom mobile</button>
     </div>
     <p class="pastl" id="pastBox" hidden><button class="link" type="button" data-act="past">Otázky z posledného večera</button></p>
@@ -350,9 +359,10 @@ dialog h2{margin-bottom:1rem}
     <li>Na otázku sa odpovedá nahlas. Potom ide ďalší.</li>
   </ol>
   <p class="fine">Bez registrácie. Stačí meno a kód od kamaráta.</p>
-</section>
+</main>
 
-<section class="screen page" id="lobby" hidden>
+<main class="screen page" id="lobby" hidden>
+  <nav class="lnav"><button class="link lback" type="button" data-act="leave"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Späť</button></nav>
   <header class="lhead" id="lHead">
     <p class="kicker">Kód hry</p>
     <div class="tiles" id="lCode" role="img"></div>
@@ -411,19 +421,19 @@ dialog h2{margin-bottom:1rem}
     <p class="wait" id="lWait"></p>
     <button class="pill main wide" type="button" id="lStart" data-act="start" disabled>Začať hru</button>
   </div></div>
-</section>
+</main>
 
-<section class="screen" id="game" hidden>
+<main class="screen" id="game" hidden>
   <header class="top">
     <button class="code" type="button" id="gCode" data-act="invite"></button>
     <span class="gmode" id="gMode"></span>
+    <button class="pill alt sm endb" type="button" data-act="end">Ukončiť hru</button>
     <details class="menu">
       <summary aria-label="Menu hry"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
       <div class="menu-list">
         <button type="button" data-act="invite" id="mInvite">Pozvať ďalších hráčov</button>
         <button type="button" data-act="next">Posunúť ťah ďalšiemu hráčovi</button>
         <button type="button" data-act="lobby">Zmeniť mód, hráčov alebo otázky</button>
-        <button type="button" data-act="end">Ukončiť večer</button>
         <button type="button" data-act="leave">Odísť z hry</button>
       </div>
     </details>
@@ -448,10 +458,10 @@ dialog h2{margin-bottom:1rem}
   </div>
   <section class="vote" id="vote" hidden></section>
   <div class="actions" id="actions"></div>
-</section>
+</main>
 
-<section class="screen page" id="end" hidden>
-  <h1 class="endh">Koniec večera</h1>
+<main class="screen page" id="end" hidden>
+  <h1 class="endh">Koniec hry</h1>
   <p class="lede" id="eSum"></p>
   <ol class="qlist recap" id="eList"></ol>
   <div class="bar"><div class="barin">
@@ -459,7 +469,7 @@ dialog h2{margin-bottom:1rem}
     <div class="erow" id="eLive"><button class="link" type="button" data-act="lobby">Hrať ďalej</button><button class="link" type="button" data-act="leave">Odísť z hry</button></div>
     <div class="erow" id="eBack" hidden><button class="link" type="button" data-act="back">Späť</button></div>
   </div></div>
-</section>
+</main>
 
 <dialog id="inviteDlg" aria-labelledby="dTitle">
   <h2 id="dTitle">Pozvi ďalších hráčov</h2>
@@ -979,7 +989,7 @@ function endList() {
 }
 function renderEnd() {
   const {d, l} = endList(), n = l.length;
-  $('#end h1').textContent = past ? 'Posledný večer' : 'Koniec večera';
+  $('#end h1').textContent = past ? 'Posledný večer' : 'Koniec hry';
   $('#eSum').textContent = !n ? 'Na tomto mobile sa žiadna otázka neukázala.' : (past ? `Večer ${new Date(d).toLocaleDateString('sk-SK')}: ` : 'Dnes ') + `${pl(n, 'padla', 'padli', 'padlo')} ${n} ${pl(n, 'otázka', 'otázky', 'otázok')}.` + (past ? '' : ' Ostanú v tomto mobile aj na úvodnej obrazovke.');
   setHTML($('#eList'), l.map(h => `<li data-c="${h.c}"><span class="qcat">${CATS[h.c]}</span><span>${esc(h.t)}</span></li>`).join(''));
   $('#eSave').hidden = !n; $('#eLive').hidden = past; $('#eBack').hidden = !past;
@@ -1309,7 +1319,7 @@ const ACT = {
   invite: openInvite, share, leave: () => leave(), close: () => $('#inviteDlg').close(),
   fresh: () => { history.replaceState(null, '', location.pathname + location.search); homeUI(); },
   solo: () => { if (getName()) startSolo(null); },
-  end: () => { if (S) commit(s => { s.phase = 'end'; s.roll = null; s.card = null; }); },
+  end: () => { if (S && (solo || confirm('Ukončiť hru pre všetkých pri stole?'))) commit(s => { s.phase = 'end'; s.roll = null; s.card = null; }); },
   save: saveHist, past: () => { past = true; render(); }, back: () => { past = false; render(); },
 };
 // bublina nad balíčkom: čo v ňom je
