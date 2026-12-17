@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://akqxhunpxyeoblkzdrpd.supabase.co wss://akqxhunpxyeoblkzdrpd.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://akqxhunpxyeoblkzdrpd.supabase.co wss://akqxhunpxyeoblkzdrpd.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kocka padla</title>
 <meta name="description" content="Hra na rozhovory pre 2 až 16 ľudí. Kocka vyberie tému, karta otázku a odpovedá sa nahlas.">
@@ -488,8 +488,9 @@ dialog h2{margin-bottom:1rem}
 <p class="sr" id="sr" aria-live="polite"></p>
 <noscript><p class="fine">Kocka padla potrebuje zapnutý JavaScript.</p></noscript>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<!-- knižnice sú v priečinku vendor (kvôli GDPR sa nenačítavajú z CDN) -->
+<script src="vendor/supabase-2.120.1.js"></script>
+<script src="vendor/qrcode-generator-1.4.4.js"></script>
 <script src="otazky.js"></script>
 <script>
 'use strict';
