@@ -296,5 +296,31 @@ const OTAZKY = {
     "Kto z nás by vyhral hádku, aj keby nemal pravdu?",
     "Kto z nás by si najlepšie poradil s malými deťmi?",
     "Kto z nás by zvládol pristáť s lietadlom, keby musel?"
+  ],
+  // PRD mód: najhoršie otázky, ktoré diváci poslali do relácie PRD a chalani na ne aj tak odpovedali. Na všetko sa debatuje.
+  prd: [
+    "Kto sa mal horšie: černošskí otroci, alebo Židia v koncentračných táboroch?",
+    "Je gay holiť si pazuchy?",
+    "Radšej celý život chlpy v ústach (aj na jazyku), alebo zub tam, kde sa spájajú vajcia s penisom? Obháj si to.",
+    "Akú divnú vec potajomky miluješ? Napríklad cucať špongie alebo ňuchať psie labky. Kto má najhoršiu?",
+    "Mal si sex s tehotnou. Zvýši sa ti body count o jedna, alebo o dva?",
+    "Čo by si spravil, keby tvoj najlepší kamoš začal s tvojou mamou?",
+    "Je väčší pôžitok vysrať sa, keď to dlho zadržiavaš?",
+    "Radšej každý deň hodinu pozerať, ako tvoji rodičia súložia, alebo sa raz pridať a kliatba zmizne?",
+    "Je každý aspoň trochu homo, keď sme homo sapiens?",
+    "Má človek právo priať bývalej, aby sa jej narodilo „dokrútené“ decko?",
+    "Umývať si nohy gélom, alebo stačí voda, čo stečie?",
+    "Radšej popierať 11. september, alebo napísať „Klamársky denník Anny Frankovej“?",
+    "Spať nahý: zdravé, alebo nechutné?",
+    "Radšej raz denne 50 % šanca, že sa doserieš, alebo šesťkrát denne 10 %, a to do smrti?",
+    "Ako si slepý človek overí, že sa poriadne utrel?",
+    "Mamina duša v tele frajerky, alebo frajerkina v tele mamy: s ktorou ideš do postele?",
+    "Je nejaká národnosť, ktorú nemusíš? Okrem Maďarov.",
+    "Najhoršie meno pre dieťa? Leukémia, Malária, Encefalitída…",
+    "Holiť si riť: hygiena, alebo zbytočnosť?",
+    "Radšej sedieť na torte a žrať hovno, alebo sedieť na k*kote a žrať tortu?",
+    "Keď majú černosi veľké penisy, majú černošky hlboké vagíny?",
+    "Desaťkrát s jedným týpkom, alebo raz s desiatimi naraz?",
+    "Mal si niekedy homosexuálny zážitok, ktorý by si sa nehanbil povedať? A ak nie, kto z vás by ho mal?"
   ]
 };

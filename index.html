@@ -36,7 +36,7 @@
 :root{
   --room:#0E5A66;--deep:#073139;--chair:#0A3F48;
   --stone:#EEECE7;--stone2:#BDB7AC;--ink:#1D1D1B;--line:rgba(255,255,255,.5);
-  --hlbka:#2e5fd6;--iskra:#c2391f;--anonie:#f2be2e;--ulet:#187a48;--kto:#7350cc;
+  --hlbka:#2e5fd6;--iskra:#c2391f;--anonie:#f2be2e;--ulet:#187a48;--kto:#7350cc;--prd:#6b3f1d;
   --font:"Hanken Grotesk","Familjen Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 [data-c=hlbka]{--c:var(--hlbka);--cd:#22479f;--on:#fff}
@@ -44,6 +44,7 @@
 [data-c=anonie]{--c:var(--anonie);--cd:#bf9015;--on:var(--ink)}
 [data-c=ulet]{--c:var(--ulet);--cd:#0f5232;--on:#fff}
 [data-c=kto]{--c:var(--kto);--cd:#553a9c;--on:#fff}
+[data-c=prd]{--c:var(--prd);--cd:#4a2a12;--on:#fff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{color-scheme:dark;-webkit-text-size-adjust:100%;background:var(--deep)}
@@ -230,6 +231,7 @@ select option{background:var(--deep);color:#fff}
 #lAlone{text-align:center}
 .mode{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.3rem .9rem;margin-top:.6rem;padding:.85rem 1rem;border-radius:16px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);cursor:pointer;transition:background-color .15s}
 .mode.on{background:var(--stone);color:var(--ink);box-shadow:0 2px 0 var(--stone2)}
+.mode .mcover{grid-column:1/-1;width:100%;height:auto;border-radius:10px}
 .mode input{position:absolute;width:1px;height:1px;margin:0;opacity:0}
 .mode input:focus-visible+span{outline:3px solid currentColor;outline-offset:4px;border-radius:4px}
 .mode b,.switch b{display:block;font-size:1.06rem;font-weight:700}
@@ -410,6 +412,7 @@ dialog h2{margin-bottom:1rem}
           <option value="anonie">Áno/nie</option>
           <option value="ulet">Úlet</option>
           <option value="kto">Kto z nás? (iba v Hlasovačke)</option>
+          <option value="prd">PRD (iba v PRD móde)</option>
         </select></label>
       <label class="field"><span>Otázka</span><textarea id="qText" rows="2" maxlength="200" placeholder="Napríklad: Ktorá pesnička ti vždy zlepší náladu?"></textarea></label>
       <button class="pill alt sm" type="submit">Pridať otázku</button>
@@ -499,7 +502,7 @@ dialog h2{margin-bottom:1rem}
 const SB_URL = 'https://akqxhunpxyeoblkzdrpd.supabase.co';
 const SB_KEY = 'sb_publishable_ilNhTfs6-luZX9kTslB6bg_KNiso_oQ';
 const ABC = 'ABCDEFGHJKLMNPRSTUVZ', MAXP = 16;
-const CATS = {hlbka: 'Hĺbka', iskra: 'Názor', anonie: 'Áno/nie', ulet: 'Úlet', kto: 'Kto z nás?'};
+const CATS = {hlbka: 'Hĺbka', iskra: 'Názor', anonie: 'Áno/nie', ulet: 'Úlet', kto: 'Kto z nás?', prd: 'PRD'};
 // krátke vysvetlenie balíčka: v lobby a po ťuknutí na balíček pri stole
 const HINT = {
   hlbka: 'Odpovedá celý stôl, jeden po druhom. Úprimnosť sa cení, vtipkovanie až potom.',
@@ -507,12 +510,14 @@ const HINT = {
   anonie: 'Stačí jedno slovo. To „prečo“ z teba aj tak dostanú.',
   ulet: 'Zahraj, zaspievaj, vymysli. Hanbiť sa môžeš až zajtra.',
   kto: 'Kto by to z vás bol? Každý tajne ťukne na niekoho pri stole.',
+  prd: 'Najhoršie, čo diváci poslali do relácie PRD. Odpovedá jeden, potom debatuje celý stôl.',
 };
 const ICON = {
   hlbka: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9.6"/><circle cx="12" cy="12" r="5.4"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>',
   iskra: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 1.5c.7 5.6 4.9 9.8 10.5 10.5-5.6.7-9.8 4.9-10.5 10.5C11.3 16.9 7.1 12.7 1.5 12 7.1 11.3 11.3 7.1 12 1.5z"/></svg>',
   anonie: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.4a9.6 9.6 0 0 0 0 19.2z" fill="currentColor"/></svg>',
   ulet: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2.5 12c2.2-5 4.4-5 6.3 0s4.1 5 6.3 0 4.1-5 6.4 0"/></svg>',
+  prd: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="8" cy="14.5" r="5"/><circle cx="14.5" cy="10.5" r="6"/><circle cx="18.5" cy="15.5" r="4"/><rect x="8" y="14.5" width="10.5" height="5"/></svg>',
   kto: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="4.8" cy="12" r="2.7"/><circle cx="12" cy="12" r="2.7"/><circle cx="19.2" cy="12" r="2.7"/></svg>',
 };
 const KLASIKA = ['hlbka', 'hlbka', 'iskra', 'anonie', 'ulet', 'ulet'];
@@ -522,6 +527,7 @@ const MODES = {
   hlbka: {n: 'Do hĺbky', d: 'Bez kocky, iba balíček Hĺbka. Na večery, keď sa chce hovoriť naozaj.', f: Array(6).fill('hlbka'), nodie: true},
   kreslo: {n: 'Horúce kreslo', d: 'Kto si sadne, dostane tri karty za sebou. Potom kreslo ide ďalej.', f: KLASIKA, hot: 3},
   hlasovacka: {n: 'Hlasovačka', d: 'Pri Áno/nie a Kto z nás? hlasuje každý tajne v mobile. Potom sa ukáže, kto ako.', f: ['anonie', 'anonie', 'kto', 'kto', 'hlbka', 'ulet'], vote: true},
+  prd: {n: 'PRD mód', d: 'Najväčšie sračky, aké diváci poslali do PRD: sex, hovná, rasa aj holokaust. Chalani na to aj tak odpovedali, tak teraz vy. Bez kocky, na každú sa debatuje.', f: Array(6).fill('prd'), nodie: true, img: 'prd-cover.webp'},
 };
 const ORI = [[0, 0], [0, -90], [0, 180], [0, 90], [-90, 0], [90, 0]]; // natočenie kocky, pri ktorom je stena i vpredu
 
@@ -615,7 +621,7 @@ function makeDie(root) {
 /* ---------- stôl ---------- */
 // Súradnice sú z predlohy (viewBox 390 široký): doska je elipsa so stredom (195,380), rx 162, ry 102.
 const COLORS = ['#2e5fd6', '#c2391f', '#f2be2e', '#187a48', '#7350cc', '#B03A6E', '#A0522D', '#4A5A78'];
-const CC = {hlbka: '#2e5fd6', iskra: '#c2391f', anonie: '#f2be2e', ulet: '#187a48', kto: '#7350cc'};
+const CC = {hlbka: '#2e5fd6', iskra: '#c2391f', anonie: '#f2be2e', ulet: '#187a48', kto: '#7350cc', prd: '#6b3f1d'};
 const fx = x => Math.round(x * 100) / 100;
 const ovl = (a, b, p) => a.l < b.r + p && b.l < a.r + p && a.t < b.b + p && b.t < a.b + p;
 const circ = (c, r) => { const dx = c.x - Math.max(r.l, Math.min(c.x, r.r)), dy = c.y - Math.max(r.t, Math.min(c.y, r.b)); return dx * dx + dy * dy < c.r * c.r; };
@@ -913,7 +919,7 @@ function draw(s, c) {
 
 function rollInto(s) {
   s.k++;
-  if (M(s).nodie) { s.roll = null; s.card = {...draw(s, 'hlbka'), n: s.k}; return; }
+  if (M(s).nodie) { s.roll = null; s.card = {...draw(s, M(s).f[0]), n: s.k}; return; }
   const f = Math.floor(Math.random() * 6);
   s.roll = {n: s.k, f}; s.card = {...draw(s, faces(s)[f]), n: s.k};
 }
@@ -1128,7 +1134,7 @@ function status(a, mine) {
   if (a.guest) return [`Na ťahu je ${a.n}`, `Hráč bez mobilu · ${m.nodie ? 'kartu potiahne' : 'kockou hodí'} ktokoľvek z vás`];
   if (m.hot) return [mine ? 'Sedíš v horúcom kresle' : `V horúcom kresle je ${a.n}`, 'Na rade sú tri karty za sebou'];
   // čo znamená farba na kocke, povie hra iba pred prvým hodom; potom stačí tlačidlo
-  return mine ? ['Si na ťahu', S.k ? '' : m.nodie ? 'Všetky otázky sú z balíčka Hĺbka' : 'Farba, ktorá padne, vyberie balíček'] : [`Na ťahu je ${a.n}`, m.nodie ? 'Čakáme, kým potiahne kartu' : 'Čakáme, kým hodí kockou'];
+  return mine ? ['Si na ťahu', S.k ? '' : m.nodie ? `Všetky otázky sú z balíčka ${CATS[m.f[0]]}` : 'Farba, ktorá padne, vyberie balíček'] : [`Na ťahu je ${a.n}`, m.nodie ? 'Čakáme, kým potiahne kartu' : 'Čakáme, kým hodí kockou'];
 }
 
 function who(c) {
@@ -1141,6 +1147,7 @@ function who(c) {
     anonie: [mine ? 'Odpovedáš ty' : `Odpovedá ${nm}`, 'Iba áno, alebo nie. Prečo? To sa ešte uvidí'],
     ulet: [mine ? 'Na rade si ty' : `Na rade je ${nm}`, 'Splň úlohu z karty'],
     kto: ['Kto z nás?', 'Každý ukáže na jedného hráča'],
+    prd: [mine ? 'Odpovedáš ty' : `Odpovedá ${nm}`, 'Potom debatuje celý stôl'],
   }[c.c];
 }
 
@@ -1391,8 +1398,8 @@ addEventListener('offline', () => { if (code) net(false); });
 
 /* ---------- štart ---------- */
 $('#lModes').insertAdjacentHTML('beforeend', Object.entries(MODES).map(([k, m]) =>
-  `<label class="mode"><input type="radio" name="mode" value="${k}"><span><b>${m.n}</b><small>${m.d}</small></span><span class="pips" data-m="${k}" aria-hidden="true"></span></label>`).join(''));
-$('#lDecks').innerHTML = Object.keys(CATS).map(c => `<li data-c="${c}"><i aria-hidden="true">${ICON[c]}</i><b>${CATS[c]}${c === 'kto' ? ' <em>· iba v Hlasovačke</em>' : ''}</b><small>${HINT[c]}</small></li>`).join('');
+  `<label class="mode"><input type="radio" name="mode" value="${k}">${m.img ? `<img class="mcover" src="${m.img}" alt="" width="1080" height="526" loading="lazy">` : ''}<span><b>${m.n}</b><small>${m.d}</small></span><span class="pips" data-m="${k}" aria-hidden="true"></span></label>`).join(''));
+$('#lDecks').innerHTML = Object.keys(CATS).map(c => `<li data-c="${c}"><i aria-hidden="true">${ICON[c]}</i><b>${CATS[c]}${c === 'kto' ? ' <em>· iba v Hlasovačke</em>' : c === 'prd' ? ' <em>· iba v PRD móde</em>' : ''}</b><small>${HINT[c]}</small></li>`).join('');
 $('#name').value = me.n;
 homeUI();
 if (window.ResizeObserver) {
