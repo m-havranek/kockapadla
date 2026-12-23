@@ -324,3 +324,39 @@ const OTAZKY = {
     "Mal si niekedy homosexuálny zážitok, ktorý by si sa nehanbil povedať? A ak nie, kto z vás by ho mal?"
   ]
 };
+
+// Zvraty: nálepka na karte, ktorá zmení, AKO sa odpovedá. n = názov, t = pravidlo, c = pri ktorých kartách môže padnúť.
+// {x} nahradí meno iného hráča pri stole; píš ho iba v prvom páde. V PRD móde a pri tajnom hlasovaní zvraty nie sú.
+const ZVRATY = [
+  {n: "Šeptom", t: "Celú odpoveď zašepkaj. Kto nepočuje, má smolu.", c: "hlbka iskra anonie ulet"},
+  {n: "Telenovela", t: "Odpovedz ako v telenovele. Dramatické pauzy sú povinné.", c: "iskra anonie ulet"},
+  {n: "Tri slová", t: "Odpovedz presne tromi slovami. Ani o jedno viac.", c: "hlbka iskra"},
+  {n: "Opačný svet", t: "Povedz presný opak toho, čo si myslíš.", c: "iskra anonie"},
+  {n: "Dabing", t: "Ty iba otváraš ústa. Nahlas za teba hovorí {x}.", c: "iskra anonie"},
+  {n: "Oči v oči", t: "Kým hovoríš, pozeráš sa do očí jedinému človeku. Je to {x}.", c: "hlbka iskra anonie"},
+  {n: "Klamár", t: "Môžeš klamať. Keď dohovoríš, stôl háda, či to bola pravda.", c: "hlbka iskra anonie"},
+  {n: "Večerné správy", t: "Odpovedz ako moderátor večerných správ.", c: "iskra anonie"},
+  {n: "Socha", t: "Kým odpovedáš, nepohneš ničím okrem úst.", c: "iskra anonie"},
+  {n: "Advokát", t: "Keď dohovoríš, tvoju odpoveď musí obhájiť {x}.", c: "iskra anonie"},
+  {n: "Muzikál", t: "Aspoň jednu vetu z odpovede zaspievaj.", c: "iskra anonie ulet"},
+  {n: "Spomalený záber", t: "Hovor aj sa hýb spomalene. Smiech stola neplatí ako dôvod prestať.", c: "iskra anonie ulet"},
+  {n: "Ozvena", t: "Každú tvoju vetu po tebe zopakuje {x}. Rovnakým tónom.", c: "iskra anonie"},
+  {n: "Pre babku", t: "Vysvetli to tak, aby tomu rozumela babka.", c: "iskra anonie"},
+  {n: "Teleshopping", t: "Odpovedz, akoby sa z toho dal predať vysávač. Dnes v akcii.", c: "iskra anonie ulet"},
+  {n: "Bocian", t: "Odpovedaj na jednej nohe. Keď spadneš, začínaš odznova.", c: "iskra anonie ulet"},
+  {n: "Najprv oni", t: "Najprv celý stôl háda, čo povieš. Až potom odpovieš.", c: "hlbka iskra anonie"},
+  {n: "Naslepo", t: "Všetci zavrú oči, na tri ukážu prstom a až potom sa pozrú.", c: "kto"},
+  {n: "Priznanie", t: "Koho ukáže najviac prstov, musí povedať príbeh, ktorý to potvrdí.", c: "kto"}
+];
+// Zlatá kocka padne zriedka a zvrat na karte nahradí týmto.
+const ZLATA = {n: "Zlatá kocka", t: "Vymysli pravidlo pre celý stôl. Platí, kým nepadne ďalšia zlatá."};
+
+// Čo hovorí kocka, keď sa príliš dlho nič nedeje.
+const HLASKY = [
+  "Ja mám čas. Som kocka.", "Hoď ma už, svrbí ma šestka. Počkať, šestku nemám.", "Kľudne sa rozprávajte, ja si tu poležím.",
+  "Naposledy ma takto ignorovali v Človeče.", "Stôl je z duba. Pýtala som sa.", "Keby som mala nohy, idem sama.",
+  "Vidím vám do kariet. Doslova.", "Podrž ma dlhšie. Myslím pri hode.", "Mám šesť strán a ani jedna nie je trpezlivá.",
+  "Bolo nás päť. Ostatné sú pod gaučom.", "Padám profesionálne už od decembra.", "Niekto tu má na hlave hrniec. Ja mlčím.",
+  "Kto prvý žmurkne, hádže.", "Nie som nervózna. Len mám ostré hrany.", "Ak padnem pod stôl, neplatí to.",
+  "Toto ticho by sa dalo krájať. Hádzať je lepšie.", "Pozerám sa na teba. Áno, na teba.", "Gravitácia je dnes výborná. Škoda ju nevyužiť."
+];
