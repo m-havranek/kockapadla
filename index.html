@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Drevený stôl s kockou, balíčkami kariet a menami hráčov">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#181A2E">
+<meta name="theme-color" id="theme" content="#181A2E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -469,6 +469,15 @@ dialog h2{margin-bottom:1rem}
 .awards:empty{display:none}
 .awards li{padding:.75rem 1rem .85rem;border-radius:14px;background:var(--stone);color:var(--ink);line-height:1.35}
 .awards b{display:block;font-size:1.18rem}
+/* mobil na výšku: v štúdiu je stav hry pod kartou, aby nezakrýval neón a tabuľu; na úvode sa hlavné tlačidlo zmestí bez posúvania */
+.gl #game.prd:not(.wide) .status{order:1;margin-top:10px;padding:7px 16px 9px}
+.gl #game.prd:not(.wide) .status b{font-size:20px}
+.gl #game.prd:not(.wide) .status span{margin-top:1px;font-size:14px}
+.gl #game.prd:not(.wide) .vote{order:2}
+.gl #game.prd:not(.wide) .actions{order:3;margin-top:10px}
+@media (max-width:480px){.gmode .gm{display:none}#game{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .gl h1.logo{font-size:min(24.5vw,7.6rem)}.gl .hstage{margin-top:1rem}.gl #home .panel{padding-top:1.1rem}.gl #home .lede{margin-bottom:.9rem;font-size:1rem;line-height:1.4}}
+@media (max-width:480px) and (max-height:790px){.gl .tools p{display:none}}
 @media (max-height:700px){.gl .tw{margin-top:11px;padding:7px 12px 8px;font-size:14px}}
 @media (max-height:640px){.gl .status{margin-top:8px;padding:6px 14px 8px}.status{margin-top:10px;min-height:52px}.status b{font-size:20px}.status span{font-size:14px}.actions{margin-top:8px}}
 @media (prefers-reduced-motion:reduce){
@@ -600,6 +609,7 @@ dialog h2{margin-bottom:1rem}
         <button type="button" data-act="next">Posunúť ťah ďalšiemu hráčovi</button>
         <button type="button" data-act="sound" id="mSound"></button>
         <button type="button" data-act="shake" id="mShake" hidden></button>
+        <button type="button" data-act="full" id="mFull" hidden></button>
         <button type="button" data-act="lobby">Zmeniť mód, hráčov alebo otázky</button>
         <button type="button" data-act="leave">Odísť z hry</button>
       </div>
@@ -1272,7 +1282,7 @@ const gTable = makeTable($('#gScene'), 'g'), lTable = makeTable($('#lScene'), 'l
 // šírka stola na mobile a mimo hry, nech sa krajní hráči zmestia; na spoločnej fotke ešte o kúsok užší
 const narrowA = () => document.body.dataset.screen === 'end' ? .98 : 1.04;
 // mierka stola mimo hry: na veľkej obrazovke väčší
-const sideK = st => { const W = st.clientWidth; if (!GL || innerWidth < 700) return Math.min(W / 390, 1.1); return st.id === 'hStage' && W > 500 ? Math.max(1, Math.min(W / 400, (innerHeight - st.offsetTop - 10) / 300, 2.6)) : Math.max(1.1, Math.min(1.7, innerHeight / 560)); };
+const sideK = st => { const W = st.clientWidth; if (!GL || innerWidth < 700) return Math.min(W / 390, 1.1) * (GL && st.id === 'lStage' && S && inPrd() ? .85 : 1); return st.id === 'hStage' && W > 500 ? Math.max(1, Math.min(W / 400, (innerHeight - st.offsetTop - 10) / 300, 2.6)) : Math.max(1.1, Math.min(1.7, innerHeight / 560)); };
 let TOP = GL ? 180 : 222; // v 3D vyčnievajú nad stôl klobúky (a kačice)
 const G = {k: 1, sx: 0, oy: 0, W: 0, cy: 486, cx: 0, ct: 0, pad: 0, wide: false};
 
@@ -1289,13 +1299,14 @@ function layout() {
   const need = Math.max(card.offsetHeight, cw * .5) + 4;
   // karta leží na bližšom kraji stola (y 486); keď je miesta málo, prekryje viac z dosky (až po y 446)
   if (GL) TOP = H < 430 ? 204 : 180;
-  let cy = 486, k = Math.min(W / 390, 1.1, (H - need) / (cy - TOP));
-  if (k < .66) { cy = Math.max(446, Math.min(486, TOP + (H - need) / .66)); k = Math.min(W / 390, (H - need) / (cy - TOP)); }
+  const wm = GL && inPrd() ? .85 : 1; // ľudia pri krajoch stola sa v štúdiu musia zmestiť celí
+  let cy = 486, k = Math.min(W / 390 * wm, 1.1, (H - need) / (cy - TOP));
+  if (k < .66) { cy = Math.max(446, Math.min(486, TOP + (H - need) / .66)); k = Math.min(W / 390 * wm, (H - need) / (cy - TOP)); }
   k = Math.max(.5, k);
   const ex = Math.max(0, H - (cy - TOP) * k - need), oy = ex * (GL && inPrd() ? .98 : .38) + (222 - TOP) * k, sx = (W - 390 * k) / 2;
   // tlačidlá nesedia na spodku obrazovky, ale tesne pod kartou (s rezervou na dlhšiu kartu, aby neskákali)
   const rest = H - oy - (cy - 222) * k - Math.max(need, cw * .62);
-  $('#actions').style.transform = rest > 0 ? `translateY(${-Math.round(rest)}px)` : '';
+  $('#actions').style.transform = rest > 0 ? `translateY(${-Math.round(rest)}px)` : ''; $('#gStatus').style.transform = GL && inPrd() ? $('#actions').style.transform : '';
   // karta nikdy neprekryje tlačidlá pod sebou, radšej kus stola
   placeAll(sx, oy, k, cy, (W - cw) / 2, Math.max(0, Math.min(oy + (cy - 222) * k, H - need)), cw, W);
 }
@@ -1315,7 +1326,7 @@ function layoutWide(st, W, H) {
   // výška určí mierku a čo ostane do strán, vyplní širší stôl. Štúdio má nad stolom viac miesta, nech vidno stenu.
   const Wl = rx - (GL ? 34 : 24), prd = GL && S && S.mode === 'prd', hh = prd ? 392 : 340, k = Math.max(.5, Math.min(Wl / 390, GL ? (H + 20) / hh : (H - 20) / 300, 3.4));
   if (GL) { Scena.shape((Wl / k / 2 - 57) / 142 - .07); G.pad = Math.max(0, (Wl - 390 * k) / 2); }
-  $('#actions').style.transform = '';
+  $('#actions').style.transform = $('#gStatus').style.transform = '';
   placeAll((Wl - 390 * k) / 2, GL ? H - (prd ? 272 : 296) * k : (H - 300 * k) / 2 + 10 * k, k, 560, cl, ct, cw, W);
 }
 function placeAll(sx, oy, k, cy, cl, ct, cw, W) {
@@ -1355,7 +1366,7 @@ function renderGame() {
   const m = M(), a = active(), mine = !!a && a.id === me.id;
   const tag = $('#gCode'); tag.hidden = $('#mInvite').hidden = solo;
   if (!solo) { tag.textContent = code; tag.setAttribute('aria-label', `Kód hry ${code}. Pozvať ďalších hráčov`); }
-  $('#gMode').textContent = `${online.length} pri stole · ${m.n}`;
+  $('#gMode').innerHTML = `${online.length} pri stole<span class="gm"> · ${esc(m.n)}</span>`; $('#game').classList.toggle('prd', S.mode === 'prd');
   setHTML($('#gPlayers'), online.map(p => `<li>${esc(p.n)}${p.id === me.id ? ' (ty)' : ''}${p === a ? ', na ťahu' : ''}</li>`).join(''));
   $('#game').classList.toggle('nodie', !!m.nodie);
   gDie.paint(faces());
@@ -1379,6 +1390,14 @@ function landed() { busy = false; $('#game').classList.remove('rolling'); buzz(3
 /* ---------- 3D scéna, zvuky a hádzanie ---------- */
 // Zvuk stola hrá iba jeden mobil: toho, kto je na ťahu. Inak by sa osem mobilov prekrikovalo.
 function loud() { const a = active(); return solo || !a || a.id === me.id || ((a.bot || a.guest) && !!real[0] && real[0].id === me.id); }
+// Farba systémovej lišty hore ide podľa prostredia, v ktorom sa hrá.
+const BARC = {klub: '#3B3247', prd: '#362C33', hlbka: '#0B2A4A', iskra: '#2A0D0D', anonie: '#181A2E', ulet: '#0E2B27', kto: '#1C1236'};
+function tint() { const s = document.body.dataset.screen, c = GL && s === 'game' && BARC[Scena.now] || '#181A2E'; if ($('#theme').content !== c) { $('#theme').content = c; document.documentElement.style.background = c; } }
+if (GL) setInterval(tint, 700);
+// Appka na ploche Androidu: spodná lišta má farbu z času inštalácie a stránka ju zmeniť nevie, preto sa hrá na celú obrazovku.
+// Zapne sa pri prvom ťuknutí na tlačidlo; keď ju hráč zavrie, znova sa zapína už iba z menu.
+const goFull = () => { const d = document.documentElement; if (d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({navigationUI: 'hide'}).catch(() => {}); };
+if (/Android/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches) document.addEventListener('click', function f(e) { if (e.target.closest('button')) { document.removeEventListener('click', f, true); goFull(); } }, true);
 function worldTo(w, all) { if (!GL || Scena.now === w) return; Scena.world(w); if (all ? document.body.dataset.screen !== 'end' : loud()) Zvuk.play(w); }
 const hashStr = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 // odkiaľ a ako silno kocka letí
@@ -1483,6 +1502,7 @@ async function shakeSet(on) {
 }
 function menuUI() {
   $('#mSound').textContent = Zvuk.on ? 'Vypnúť zvuky' : 'Zapnúť zvuky';
+  $('#mFull').hidden = !(document.fullscreenEnabled && innerWidth < 700) && !document.fullscreenElement; $('#mFull').textContent = document.fullscreenElement ? 'Zavrieť celú obrazovku' : 'Na celú obrazovku';
   $('#mShake').hidden = !(window.DeviceMotionEvent && matchMedia('(pointer: coarse)').matches); $('#mShake').textContent = shakeOn ? 'Nehádzať zatrasením' : 'Hádzať zatrasením mobilu';
 }
 
@@ -1748,6 +1768,7 @@ function delQ(id) { myQ = myQ.filter(q => q.id !== id); saveQ(); renderQ(); trac
 
 /* ---------- udalosti ---------- */
 const ACT = {
+  full() { document.fullscreenElement ? document.exitFullscreen() : goFull(); },
   roll: doRoll, more: doMore, next: doNext, swap: doSwap, reveal: doReveal, start: doStart, lobby: toLobby,
   invite: openInvite, share, leave: () => leave(), close: () => $('#inviteDlg').close(),
   fresh: () => { history.replaceState(null, '', location.pathname + location.search); homeUI(); },

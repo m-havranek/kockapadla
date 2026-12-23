@@ -253,6 +253,8 @@ void main(){vec2 p=(gl_FragCoord.xy-uV.xy)/uV.z;float d=1.1+2.6*length(p-uImpS)+
   o=vec4(fin(c,gl_FragCoord.xy),1.);}`;
   const FCP = `#version 300 es
 precision mediump float;out vec4 o;uniform sampler2D uBg;void main(){o=texelFetch(uBg,ivec2(gl_FragCoord.xy),0);}`;
+  // Mobil: hrubšie modely (na malom displeji to nevidno), menšia tieňová mapa a menej bodov. Bez toho sa hra na telefóne seká.
+  const PHONE = typeof document !== 'undefined' && (Math.min(screen.width, screen.height) < 600 || Math.min(innerWidth, innerHeight) < 600), SHN = PHONE ? 1024 : 2048;
   const VS = `#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;layout(location=3) in float aF;
 uniform mat4 uVP,uM,uLP;uniform vec3 uHa,uHb;out vec3 vP,vN,vO,vK;out vec2 vU;out float vF;out vec3 vS;
@@ -269,7 +271,7 @@ const vec3 GNA[7]=vec3[7](vec3(.26,.18,.15),vec3(.03,.09,.24),vec3(.60,.16,.04),
 const vec3 FOG[7]=vec3[7](vec3(.10,.07,.09),vec3(.02,.16,.42),vec3(.22,.05,.03),vec3(.45,.30,.06),vec3(.03,.12,.09),vec3(.02,.01,.06),vec3(.06,.05,.05));
 float rbx(vec2 p,float b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float icon(float i,vec2 u){if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;return texture(uIc,vec2((i+clamp(u.x,.01,.99))/12.,1.-u.y)).r;}
-float shade(){if(uShOn<.5)return 1.;vec3 s=vS;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return 1.;s.z-=.004;float a=0.;const float e=3.2/2048.;
+float shade(){if(uShOn<.5)return 1.;vec3 s=vS;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return 1.;s.z-=.004;float a=0.;const float e=3.2/2048.*` + (PHONE ? '1.35' : '1.') + `;
   a+=texture(uSh,s+vec3(-e,-e*.4,0.));a+=texture(uSh,s+vec3(e,e*.4,0.));a+=texture(uSh,s+vec3(-e*.4,e,0.));a+=texture(uSh,s+vec3(e*.4,-e,0.));a+=texture(uSh,s+vec3(-e*.5,-e*.5,0.)*.7);a+=texture(uSh,s+vec3(e*.5,e*.5,0.)*.7);return a/6.;}
 float caus(vec2 q){vec2 p=mod(q*5.2,6.283)-250.,i=p;float c=1.,t=uT*.55+23.;for(int n=0;n<4;n++){float k=t*(1.-3.5/float(n+1));i=p+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x));c+=1./length(vec2(p.x/(sin(i.x+k)/.005),p.y/(cos(i.y+k)/.005)));}c=1.17-pow(c/4.,1.4);return clamp(pow(abs(c),8.),0.,1.);}
 vec2 vU2(){return vO.xz;}
@@ -308,10 +310,10 @@ void main(){
   }else if(uKind==6){ // podlaha
     vec2 p=vP.xz;float r=length(p*vec2(1.1/uTb.x,1.));vec3 bk=texelFetch(uBg,ivec2(gl_FragCoord.xy),0).rgb;
     if(w==4){discard;}
-    if(w==6&&p.y<-1.74){o=vec4(bk,1.);return;}
+    float fr0=fwidth(r);if((w==6&&p.y<-1.74)||((w==0||w==6)&&r>2.55)){o=vec4(bk,1.);return;}
     if(w==0||w==6){ // tá istá dlažba ako v pozadí, k tomu koberec a tiene
       float sh=shade();vec3 c=w==0?yard(p):stud(p);
-      float rg=smoothstep(1.90,1.895,r);vec3 rc=w==0?S3(.17,.23,.37):S3(.17,.17,.20);rc=mix(rc,w==0?S3(.90,.84,.73):S3(.62,.36,.22),max(ln(r-1.80,.018),ln(r-1.70,.007)));rc*=(.80+.22*sin(r*150.)*smoothstep(.02,.006,fwidth(r)))*(.86+.24*vn(p*46.));
+      float rg=smoothstep(1.90,1.895,r);vec3 rc=w==0?S3(.17,.23,.37):S3(.17,.17,.20);rc=mix(rc,w==0?S3(.90,.84,.73):S3(.62,.36,.22),max(ln(r-1.80,.018),ln(r-1.70,.007)));rc*=(.80+.22*sin(r*150.)*smoothstep(.02,.006,fr0))*(.86+.24*vn(p*46.));
       rc*=(w==0?vec3(.34,.33,.42):vec3(.36,.38,.44))+vec3(1.75,1.35,.95)*exp(-r*r*.14);c=mix(c*mix(1.,.55,smoothstep(2.05,1.9,r)),rc,rg);
       c*=mix(.42,1.,sh)*mix(.30,1.,smoothstep(.35,1.55,r));
       c+=vec3(1.,.95,.84)*smoothstep(.16,.0,abs(d-uFr))*step(.01,uFr)*1.6;
@@ -603,7 +605,7 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
   }
-  let icT = null, vao0 = null, LP = null, bgT = null, bgF = null, wallT = null, blank = null, bgS = '', bgAt = -9;
+  let shAge = 0, icT = null, vao0 = null, LP = null, bgT = null, bgF = null, wallT = null, blank = null, bgS = '', bgAt = -9;
   const TALK = 'M4.2 3h9.6A2.7 2.7 0 0 1 16.500 5.700v4.600a2.700 2.700 0 0 1-2.700 2.700H8.200L4.400 16.200V13H4.200a2.700 2.700 0 0 1-2.700-2.700V5.700A2.700 2.700 0 0 1 4.200 3zM18.200 8.200h1.600a2.700 2.700 0 0 1 2.700 2.700v4.600a2.700 2.700 0 0 1-2.700 2.700h-.2v3.200l-3.800-3.200h-5.600a2.700 2.700 0 0 1-2.500-1.700l1.300-1.100h4.800a4.400 4.400 0 0 0 4.400-4.400z';
   function build() {
     for (const p of pls) p.ts = null;
@@ -614,8 +616,8 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
       can: mesh(lathe([[.0001, .196], [.046, .196], [.046, .2], [.051, .2], [.051, .194], [.062, .172], [.062, .172], [.062, .016], [.062, .016], [.05, 0], [.0001, 0]], 32)),
       bot: mesh(lathe([[.030, .205], [.034, .195], [.056, .155], [.060, .11], [.052, .07], [.060, .02], [.054, 0], [.0001, 0]], 28)), cap: mesh(lathe([[.0001, .285], [.009, .285], [.013, .25], [.030, .24], [.033, .235], [.033, .200], [.033, .200], [.0001, .2]], 24)),
       tor: mesh(lathe(Array.from({length: 11}, (_, i) => { const a = i / 10 * 6.2832; return [1 + .13 * Math.cos(-a), .13 * Math.sin(-a)]; }), 32)), bit: mesh(ball(1, 22, 14)),
-      floor: mesh(lathe([[.0001, 0], [2.6, 0]], 64)), disc: mesh(lathe([[.0001, 0], [1, 0]], 40)), die: mesh(box(DS / 2, DS / 2, DS / 2, DS * .17, 16)), deck: mesh(box(.5, .5, .5, .035, 5)), ball: mesh(ball()), cube: mesh(box(.5, .5, .5, .06, 3)),
-      limb: mesh(lathe(Array.from({length: 19}, (_, i) => { const a = Math.PI * i / 18, c = Math.cos(a); return [Math.max(1e-4, Math.pow(Math.sin(a), .55)), Math.sign(c) * Math.pow(Math.abs(c), .75)]; }), 28)),
+      floor: mesh(lathe([[.0001, 0], [2.6, 0]], 64)), disc: mesh(lathe([[.0001, 0], [1, 0]], 40)), die: mesh(box(DS / 2, DS / 2, DS / 2, DS * .17, 16)), deck: mesh(box(.5, .5, .5, .035, 5)), ball: mesh(PHONE ? ball(1, 26, 16) : ball()), cube: mesh(box(.5, .5, .5, .06, 3)),
+      limb: mesh(lathe(Array.from({length: PHONE ? 11 : 19}, (_, i) => { const a = Math.PI * i / (PHONE ? 10 : 18), c = Math.cos(a); return [Math.max(1e-4, Math.pow(Math.sin(a), .55)), Math.sign(c) * Math.pow(Math.abs(c), .75)]; }), PHONE ? 14 : 28)),
       rod: mesh(lathe([[.0001, 1], [1, 1], [1, 1], [1, 0], [1, 0], [.0001, 0]], 28)),
       cyl: mesh(lathe([[.0001, .28], [.12, .28], [.12, .28], [.115, .27], [.106, .03], [.125, .024], [.185, .034], [.203, .028], [.203, .014], [.185, .008], [.0001, 0]])), band: mesh(lathe([[.112, .075], [.112, .075], [.111, .02]], 30)),
       cone: mesh(lathe([[.0001, .32], [.006, .315], [.115, 0], [.115, 0], [.0001, 0]], 28)),
@@ -626,9 +628,9 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
       egg: mesh(lathe([[.0001, .13], [.06, .118], [.11, .08], [.142, .02], [.15, -.05], [.15, -.05], [.14, -.05], [.12, .02]], 48, (j, i) => i > 3 && i < 7 ? Math.abs(j % 6 / 3 - 1) * .06 - .035 : 0)),
     };
     table(); icT = icons(); vao0 = gl.createVertexArray();
-    shT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 2048, 2048, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    shT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHN, SHN, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    shF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shT, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    shAge = 0; shF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shT, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     bgT = gl.createTexture(); bgF = gl.createFramebuffer(); bgS = '';
     wallT = null; blank = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, blank); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([60, 40, 34, 255]));
   }
@@ -917,18 +919,19 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     const d = smx(ell(x, y, z, 0, .27, -.13, .905, .93, .985), l0 + .06 - y, .05) - rib * (1 - sst(.9, 1.2, y)), c = smx(smx(ell(x, y, z, 0, .27, -.13, .965, .99, 1.045), l0 - y, .05), y - l1, .05) - rib;
     return smn(d, c, .02);
   };
+  const cap = (q, m) => q > 2 ? m * 1.65 : Math.min(q, m); // jemné časti (tvár, golier, okuliare) hrubnú menej než zvyšok
   function carveMan(k, g, q) { // F tvár, V vlasy, Y brada, O okuliare, N čiapka, L golier, C oblečenie, G lem, D ruky
     if (k === 'F' || k === 'V' || k === 'Y') {
       const f = manFace(g), h = manHair(g), bf = manBeard(g), all = g === 1 ? (x, y, z) => Math.min(f(x, y, z), h(x, y, z)) : (x, y, z) => Math.min(f(x, y, z), h(x, y, z), bf(x, y, z));
-      return k === 'F' ? sculpt(f, [-1.06, -1.95, -1.16], [1.06, 1.12, 1.14], .036, all, 0, Math.min(q, 1.25)) : k === 'V' ? sculpt(h, [-1.16, -.72, -1.24], [1.16, 1.62, 1.12], .044, all, 0, q) : sculpt(bf, [-.90, -1.18, -.20], [.90, .24, 1.08], .040, all, 0, q);
+      return k === 'F' ? sculpt(f, [-1.06, -1.95, -1.16], [1.06, 1.12, 1.14], .036, all, 0, cap(q, 1.25)) : k === 'V' ? sculpt(h, [-1.16, -.72, -1.24], [1.16, 1.62, 1.12], .044, all, 0, q) : sculpt(bf, [-.90, -1.18, -.20], [.90, .24, 1.08], .040, all, 0, q);
     }
     if (k === 'N') return sculpt(beanie, [-1.12, .02, -1.30], [1.12, 1.30, 1.06], .044, beanie, 0, q);
-    if (k === 'L') return sculpt(lapel, [-.19, -.17, -.19], [.19, .10, .17], .0058, lapel, 0, Math.min(q, 1.1));
-    if (k === 'O') return sculpt(specs, [-.62, -.26, .76], [.62, .28, .98], .018, specs, 0, Math.min(q, 1.2));
+    if (k === 'L') return sculpt(lapel, [-.19, -.17, -.19], [.19, .10, .17], .0058, lapel, 0, cap(q, 1.1));
+    if (k === 'O') return sculpt(specs, [-.62, -.26, .76], [.62, .28, .98], .018, specs, 0, cap(q, 1.2));
     if (k === 'D' && g < 2) { const mb = manBare(g), mc = manCloth(g), A = armF(g); return sculpt(mb, [-.31, -.32, -.09], [.31, -.05, .325], .0066, (x, y, z) => Math.min(mb(x, y, z), mc(x, y, z)), (x, y, z) => { const tt = armP(Math.abs(x), y, z, g); return [manHand(x, y, z) < A(Math.abs(x), y, z) ? 1 : sst(.02, 1, tt), tt]; }, q); }
     if (k === 'D') return sculpt(manHand, [-.170, -.260, .155], [.170, -.180, .325], .0048, manHand, () => [1, 1], q);
     const c = manCloth(g), n = manNeck(g), T = manTorso(g), A = armF(g), neck = (x, y, z) => cpl(x, y, z, 0, .0, -.02, 0, .16, 0, .062, .085);
-    if (k === 'G') return sculpt(n, [-.12, -.10, -.14], [.12, .07, .12], .0056, (x, y, z) => Math.min(n(x, y, z), c(x, y, z), neck(x, y, z)), 0, Math.min(q, 1.1));
+    if (k === 'G') return sculpt(n, [-.12, -.10, -.14], [.12, .07, .12], .0056, (x, y, z) => Math.min(n(x, y, z), c(x, y, z), neck(x, y, z)), 0, cap(q, 1.1));
     return sculpt(c, [-.35, -.56, -.21], [.35, .12, .225], .0108, (x, y, z) => Math.min(c(x, y, z), manHand(x, y, z), neck(x, y, z)), (x, y, z) => {
       const u = Math.abs(x), m = sst(-.012, .022, T(x, y, z) - A(u, y, z)), tt = armP(u, y, z, g); return [m * sst(.02, 1, tt), m > .5 ? Math.max(.021, tt) : 0];
     }, q);
@@ -940,8 +943,8 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     const bq1 = qm(bq, qa(0, 0, 1, sway)), bp = [b[0], yb, b[2]], bM = trs(bp, bq1, [s, s * (1 + breath), s]);
     const tl = -yb / s + b[1] / s, z0 = (p.off + .125) / s - .226, cheer = arm0 * (.17 + .035 * Math.sin(t * 13 + i * 2)), tap = act && !talking && !roll ? .018 * Math.max(0, Math.sin(t * 7)) * Math.max(0, Math.sin(t * .8)) : 0, say = act && talking ? .085 + .045 * Math.sin(t * 4.2) : 0, y0 = tl + .2445;
     const ha = [say * .35 + cheer * .25, y0 + (cheer + tap + say) / s, z0 - say * .3], hb = [-cheer * .25, y0 + cheer / s, z0], bo = {ha, hb}, K = (k, o) => ({k, f: [g + 1, 0, 0, 0], g: .1, ...o});
-    const wear = lin(S0.wear), tee = lin(S0.tee || S0.wear); put(M[2], bM, wear, K(21, {h: tee, ...bo})); put(M[4], bM, tee.map(x => x * .85), K(21, {a: [1, 0, 0, 0]})); put(M[3], bM, skin.map((x, j) => x * [.97, .90, .86][j]), K(23, bo));
-    if (M[8]) put(M[8], bM, wear.map(x => x * .42), K(21, {a: [2, 0, 0, 0]}));
+    const wear = lin(S0.wear), tee = lin(S0.tee || S0.wear); put(M[2], bM, wear, K(21, {h: tee, ...bo})); put(M[4], bM, tee.map(x => x * .85), K(21, {a: [1, 0, 0, 0], sh: false})); put(M[3], bM, skin.map((x, j) => x * [.97, .90, .86][j]), K(23, bo));
+    if (M[8]) put(M[8], bM, wear.map(x => x * .42), K(21, {a: [2, 0, 0, 0], sh: false}));
     if (g < 2) { // hodinky na ľavej ruke, Peter má na pravej náramky
       const at = (h, m) => v => off(bp, bq1, [(m * v[0] + h[0]) * s, (v[1] + h[1] * .97) * s, (v[2] + h[2]) * s]), w = at(ha, 1), u = at(hb, -1), c = lin('#121317'), r = g ? .0405 : .0445; limb(w([.137, -.2168, .176]), w([.123, -.2145, .1935]), r * s, c, {g: .4});
       if (g) { limb(w([.132, -.179, .186]), w([.131, -.171, .1865]), .021 * s, c, {g: .9}); for (const [k, c1] of [[0, '#16171B'], [.55, '#7A2430']]) limb(u([.140 - .014 * k, -.2168 + .0023 * k, .170 + .0175 * k]), u([.1365 - .014 * k, -.2162 + .0023 * k, .1745 + .0175 * k]), .040 * s, lin(c1), {g: .3}); }
@@ -952,7 +955,7 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     // hlava sa otáča na krku
     const hq = qe(p.ya * .85, p.pi * .55 - .03 - p.kick * .45, sway * 1.6 + flo * .08 * Math.sin(t * .7 + i)), nk = off(bp, bq1, [0, .020 * s, -.012 * s]), hp = off(nk, hq, [0, (g === 1 ? 1.06 : 1.16) * R, .08 * R]), fx = S0.fx || 1, H3 = v => off(hp, hq, [v[0] * R * fx, v[1] * R, v[2] * R]), hM = trs(hp, hq, [R * fx, R, R]); // fx: užšia hlava
     const bl = ((t * .9 + p.ph * 3) % 4.7) < .12 ? .06 : 1, grin = Math.max(mouth, arm0 * .9, S0.grin * (act && talking ? .45 : 1));
-    put(M[0], hM, skin, K(20, {f: [g + 1, 0, 0, 0], h: hc, a: [p.tom, p.sot, bl, grin], b: [act || roll ? .035 : 0, 0, p.gx || 0, p.gy || 0], e: 0})); put(M[1], hM, hc, K(22, {h: skin})); if (M[5]) put(M[5], hM, lin(S0.bd), K(22, {a: [1, 0, 0, 0]})); if (M[7]) put(M[7], hM, lin('#1A1B1F'), K(21, {a: [1, 0, 0, 0]}));
+    put(M[0], hM, skin, K(20, {f: [g + 1, 0, 0, 0], h: hc, a: [p.tom, p.sot, bl, grin], b: [act || roll ? .035 : 0, 0, p.gx || 0, p.gy || 0], e: 0})); put(M[1], hM, hc, K(22, {h: skin})); if (M[5]) put(M[5], hM, lin(S0.bd), K(22, {a: [1, 0, 0, 0], sh: !PHONE})); if (M[7]) put(M[7], hM, lin('#1A1B1F'), K(21, {a: [1, 0, 0, 0]}));
     if (g === 1) for (const x of [-1, 1]) put(G.ball, trs(H3([x * .785, -.225, -.02]), hq, .042 * R), lin('#0E0E10'), {g: .9, sh: false}); // náušnice
     if (g === 2) { const gm = {g: .5, sh: false}, c = lin('#1C1210'); put(M[6], hM, c, gm); for (const x of [-1, 1]) limb(H3([x * .55, .09, .80]), H3([x * .86, .06, -.05]), .026 * R, c, gm); }
     for (let j = 0; j < p.ducks; j++) duck([H3([0, 1.22, 0])[0] + Math.sin(t * 2.2 + j) * .008 * j, H3([0, 1.22, 0])[1] + j * .17 * s, hp[2]], qe(p.ya * .5 + j * .5, 0, .05 * Math.sin(t * 2.4 + j)), s * .82);
@@ -1096,15 +1099,15 @@ const q = qe(.30), z = propS, c = [-.37 * TA, ty + .118 * z, .42]; put(G.cube, t
   let dieAt = [0, .15, -.12]; const CREAM = lin('#EFE6D4');
 
   function draw() {
-    const px = q * (sharp ? 1 : qm0), w = Math.max(1, Math.round(W * px)), h = Math.max(1, Math.round(H * px)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const px = PHONE ? (full ? q : Math.min(q, res)) : q * (sharp ? 1 : qm0), w = Math.max(1, Math.round(W * px)), h = Math.max(1, Math.round(H * px)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     scene();
     const k = view.k, sx = shake * shake * 9 * Math.sin(now * 71), sy = shake * shake * 11 * Math.sin(now * 83 + 1), ox = view.x + CX * k + sx, oy = view.y + (CY - V0) * k + sy, f = F * k * zoom, N = .4, R = 14;
     // pohľad × priemet s posunutým stredom
     const V = new Float32Array([1, 0, 0, 0, 0, CT, ST, 0, 0, -ST, CT, 0, 0, 0, -D, 1]), cx = 2 * ox / W - 1, cy = 1 - 2 * oy / H;
     const Pm = new Float32Array([2 * f / W, 0, 0, 0, 0, 2 * f / H, 0, 0, -cx, -cy, -(R + N) / (R - N), -1, 0, 0, -2 * R * N / (R - N), 0]), VP = mul4(Pm, V);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-    if (shOn) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.s.p); gl.uniformMatrix4fv(P.s.u.uLP, false, LP);
+    if (shOn && (!PHONE || !shAge || --shAge <= 0)) { shAge = calm() ? 4 : 2;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, SHN, SHN); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.s.p); gl.uniformMatrix4fv(P.s.u.uLP, false, LP);
       for (const o of list) if (o.sh) { gl.uniformMatrix4fv(P.s.u.uM, false, o.M); gl.uniform3fv(P.s.u.uHa, o.ha || Z3); gl.uniform3fv(P.s.u.uHb, o.hb || Z3); gl.bindVertexArray(o.m.a); gl.drawElements(gl.TRIANGLES, o.m.n, gl.UNSIGNED_SHORT, 0); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
@@ -1126,7 +1129,8 @@ const q = qe(.30), z = propS, c = [-.37 * TA, ty + .118 * z, .42]; put(G.cube, t
     const sc = new Float32Array(24); scars.forEach((s, i) => sc.set(s, i * 4)); gl.uniform4fv(M.u.uScar, sc); gl.uniform1fv(M.u.uFc, faces.map(c => ICN.indexOf(c)));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shT); gl.uniform1i(M.u.uSh, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, icT); gl.uniform1i(M.u.uIc, 1);
     const Z4 = [0, 0, 0, 0];
-    const one = o => { gl.uniformMatrix4fv(M.u.uM, false, o.M); gl.uniform3fv(M.u.uHa, o.ha || Z3); gl.uniform3fv(M.u.uHb, o.hb || Z3); gl.uniform3fv(M.u.uCol, o.c); if (o.h) gl.uniform3fv(M.u.uHr, o.h); if (o.f) gl.uniform4fv(M.u.uSt, o.f); gl.uniform1i(M.u.uKind, o.k); gl.uniform1f(M.u.uGloss, o.g); gl.uniform1f(M.u.uEmi, o.e); gl.uniform4fv(M.u.uA, o.a || Z4); gl.uniform4fv(M.u.uB, o.b || Z4); gl.bindVertexArray(o.m.a); gl.drawElements(gl.TRIANGLES, o.m.n, gl.UNSIGNED_SHORT, 0); if (o.ol || o.fz) { gl.uniform1i(M.u.uKind, o.ol ? 18 : 17); gl.uniform1f(M.u.uOl, o.ol || o.fz); gl.drawElements(gl.TRIANGLES, o.m.n, gl.UNSIGNED_SHORT, 0); } };
+    const was = {}, set = (n, f, v) => { if (was[n] !== v) { was[n] = v; gl[f](M.u[n], v); } };
+    const one = o => { gl.uniformMatrix4fv(M.u.uM, false, o.M); set('uHa', 'uniform3fv', o.ha || Z3); set('uHb', 'uniform3fv', o.hb || Z3); set('uCol', 'uniform3fv', o.c); if (o.h) gl.uniform3fv(M.u.uHr, o.h); if (o.f) gl.uniform4fv(M.u.uSt, o.f); set('uKind', 'uniform1i', o.k); set('uGloss', 'uniform1f', o.g); set('uEmi', 'uniform1f', o.e); set('uA', 'uniform4fv', o.a || Z4); set('uB', 'uniform4fv', o.b || Z4); gl.bindVertexArray(o.m.a); gl.drawElements(gl.TRIANGLES, o.m.n, gl.UNSIGNED_SHORT, 0); if (o.ol || o.fz) { set('uKind', 'uniform1i', o.ol ? 18 : 17); gl.uniform1f(M.u.uOl, o.ol || o.fz); gl.drawElements(gl.TRIANGLES, o.m.n, gl.UNSIGNED_SHORT, 0); } };
     for (let i = list.length - 1; i >= 0; i--) if (!list[i].bl) one(list[i]);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const o of list) if (o.bl) one(o); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.depthFunc(gl.LEQUAL); gl.useProgram(P.c.p); gl.uniform1i(P.c.u.uBg, 2); gl.bindVertexArray(vao0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(gl.LESS);
@@ -1145,15 +1149,26 @@ const q = qe(.30), z = propS, c = [-.37 * TA, ty + .118 * z, .42]; put(G.cube, t
     if (!still && sharp && calm() && ts - last < rest) return;
     const dt = Math.min(.05, Math.max(.001, (ts - last) / 1000)), raw = ts - last; last = ts; now = T(); before && before();
     step(still ? 9 : dt); draw(); dirty = false; lastT = now;
-    // pomalý mobil: najprv menej bodov, nakoniec bez tieňov
     // Pomalý stroj: najprv redšie obnovuje živé pozadie, potom uberie body, ale iba kým sa niečo hýbe. Keď sa stôl upokojí, obraz je zasa ostrý.
     if (still) return;
+    if (PHONE) return tune(raw);
     const c = calm(); quiet = c ? quiet + dt : 0; const was = sharp; sharp = qm0 === 1 || quiet > .12;
     if (was !== sharp) return;
     if (!c && raw < 400) { ms = ms * .9 + raw * .1; slow = raw > 26 ? slow + 1 : Math.max(0, slow - .5); if (slow > 14) { slow = 0; if (!bgGap) bgGap = .1; else if (qm0 > Math.max(.5, .8 / q)) qm0 = Math.max(.5, .8 / q, qm0 - .17); else if (shOn) shOn = false; } }
     if (c && raw < 900) { cms = cms * .9 + raw * .1; if (cms > 70) { bgGap = Math.max(bgGap, .5); rest = Math.min(200, cms * 1.6); } }
   }
-  let before = null, ms = 16, cms = 30, rest = 30, quiet = 0, sharp = true, qm0 = 1, bgGap = 0;
+  // Mobil drží plynulosť, nie počet bodov: keď nestíha, natrvalo uberie z rozlíšenia (raz, nie tam a späť) a zapamätá si to na ďalšie spustenie.
+  const STEPS = [1.75, 1.5, 1.25, 1.05, .9]; let lv = 1, res = 1.5, full = false, late = 0, seen = 0, warm = 0;
+  try { const m = JSON.parse(localStorage.getItem('kpRes') || 'null'); if (PHONE && m && Date.now() - m.t < 6048e5) { lv = clamp(m.l | 0, 0, STEPS.length - 1); res = STEPS[lv]; } } catch {}
+  function tune(raw) {
+    if (waiting || fixed || document.hidden || raw > 700) { warm = late = seen = 0; return; }
+    if (++warm < 45) return; // rozbeh po načítaní a po výrobe postáv sa neráta
+    seen++; if (raw > (calm() ? 46 : 27)) late++;
+    if (seen < 50) return; const bad = late / seen; seen = late = 0;
+    if (bad < .35) return;
+    if (lv < STEPS.length - 1) { res = STEPS[++lv]; dirty = true; warm = 20; bgGap = .12; try { localStorage.setItem('kpRes', JSON.stringify({l: lv, t: Date.now()})); } catch {} } else shOn = false;
+  }
+  let fixed = false, before = null, ms = 16, cms = 30, rest = 30, quiet = 0, sharp = true, qm0 = 1, bgGap = PHONE ? .07 : 0;
 
   /* ---------- rozhranie ---------- */
   return {
@@ -1179,7 +1194,7 @@ const q = qe(.30), z = propS, c = [-.37 * TA, ty + .118 * z, .42]; put(G.cube, t
       recam(l.length);
       const n = l.length, s = size(n), an = angles(n), old = new Map(pls.map(p => [p.id, p])), T1 = T();
       pls = l.map((p, i) => { const r = an[i], h = seat3(r, s), e = old.get(p.id), lk = Number.isInteger(p.look) ? p.look : hash(p.id) % TOYS.length; return Object.assign(e || {id: p.id, born: o.drop && !still ? T1 + i * .06 : -9, tom: 0, sot: 0, kick: 0, ducks: 0, dizzy: 0, ya: 0, pi: 0, ph: hash(p.id) % 628 / 100}, {n: p.n, look: clamp(lk, 0, TOYS.length + STARS.length - 1), n3: [r.nx, r.nz], off: r.o, c: lin(p.col), hat: clamp(p.hat | 0, 0, HATS.length - 1), p3: [h[0], 0, h[2]], h3: h}); });
-      LOD = l.length > 9 || Math.min(innerWidth, innerHeight) < 600 ? 1.7 : 1.25; actId = o.active || null; talking = !!o.talking; group = !!o.group; dirty = true;
+      LOD = PHONE ? 2.2 : l.length > 9 ? 1.7 : 1.25; actId = o.active || null; talking = !!o.talking; group = !!o.group; dirty = true;
     },
     decks(l) { decks = l || []; dirty = true; }, faces(c) { faces = c.slice(0, 6); dirty = true; }, die(on) { noDie = !on; dirty = true; },
     charge(v) { charge = still ? 0 : v; }, gold(v) { goldTo = v ? 1 : 0; dirty = true; },
@@ -1203,8 +1218,8 @@ const q = qe(.30), z = propS, c = [-.37 * TA, ty + .118 * z, .42]; put(G.cube, t
     clean(id) { const p = pls.find(x => x.id === id); if (p) p.tom = Math.min(p.tom, .4); }, reset() { scars = []; for (const p of pls) { p.ducks = 0; p.tom = p.sot = 0; } },
     hide() { shown = false; },
     // fotka stola: výrez plátna od y -50 po 300 v súradniciach stola
-    photo() { const sh = shake; shake = 0; sharp = true; now = T(); draw(); shake = sh; const k = view.k * q, c = document.createElement('canvas'); c.width = 1080; c.height = 970; c.getContext('2d').drawImage(cv, view.x * q, (view.y - 58 * view.k) * q, 390 * k, 350 * k, 0, 0, 1080, 970); return c; },
-    debug: () => ({q, qm0, sharp, cms, rest, bgGap, ms, shOn, w0, w1, die, roll: !!roll, pls, scars, simulate, remap, AX, qr, qm, slow, gl, now, view, step(n) { for (let i = 0; i < n; i++) { now = T(); step(1 / 30); } draw(); }}),
+    photo() { const sh = shake; shake = 0; sharp = full = true; now = T(); draw(); shake = sh; full = false; dirty = true; const k = view.k * q, c = document.createElement('canvas'); c.width = 1080; c.height = 970; c.getContext('2d').drawImage(cv, view.x * q, (view.y - 58 * view.k) * q, 390 * k, 350 * k, 0, 0, 1080, 970); return c; },
+    debug: () => ({lock(v) { fixed = true; if (v) res = v; }, res, lv,q, qm0, sharp, cms, rest, bgGap, ms, shOn, w0, w1, die, roll: !!roll, pls, scars, simulate, remap, AX, qr, qm, slow, gl, now, view, step(n) { for (let i = 0; i < n; i++) { now = T(); step(1 / 30); } draw(); }}),
   };
 })();
 // vo vlákne na pozadí: príde názov sochy, odíde hotová sieť
