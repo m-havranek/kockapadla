@@ -443,6 +443,16 @@ dialog h2{margin-bottom:1rem}
 .hatrow{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:.6rem;margin-top:.6rem;text-align:center}
 .hatrow button{appearance:none;-webkit-appearance:none;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:var(--stone);color:var(--ink);box-shadow:0 2px 0 var(--stone2);cursor:pointer}
 .hatrow b{font-size:1.25rem}
+/* postavy PRD módu */
+#lobby.prd .block:has(#lStage){display:flex;flex-direction:column}
+#lobby.prd #lStage{margin-top:1.6rem}
+#lobby.prd .lcount{order:2;position:relative;z-index:1;width:max-content;max-width:100%;margin:-1.4rem auto 0;padding:.35rem .9rem;border-radius:999px;background:rgba(17,19,36,.82)}
+.stars{margin:0;padding:0;border:0;min-width:0}
+.stars[hidden],.hats[hidden]{display:none!important}
+.starrow{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.6rem}
+.starrow button{appearance:none;-webkit-appearance:none;display:grid;gap:.35rem;justify-items:center;padding:.5rem .3rem .6rem;border:3px solid transparent;border-radius:16px;background:rgba(255,255,255,.08);color:inherit;font:inherit;line-height:1.15;cursor:pointer}
+.starrow button[aria-pressed=true]{border-color:#F0BE45;background:rgba(255,255,255,.16)}
+.starrow img{display:block;width:100%;max-width:120px;height:auto;aspect-ratio:1;border-radius:12px}
 /* čo priletí do tvojej obrazovky */
 #ouch{position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;overflow:hidden;pointer-events:none}
 #ouch>*{position:absolute}
@@ -529,6 +539,7 @@ dialog h2{margin-bottom:1rem}
   <div class="panel">
   <section class="ltop">
     <div class="hats" id="hats"><h2>Tvoja postavička</h2><p class="note">Klobúk zmeníš aj ťuknutím na seba pri stole.</p><div class="hatrow"><button type="button" data-hat="-1" aria-label="Predchádzajúci klobúk"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="hatName" aria-live="polite"></b><button type="button" data-hat="1" aria-label="Ďalší klobúk"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="hatrow"><button type="button" data-look="-1" aria-label="Predchádzajúca postava"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="lookName" aria-live="polite"></b><button type="button" data-look="1" aria-label="Ďalšia postava"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+    <fieldset class="stars" id="stars" hidden><legend><h2>Kto si v PRD móde?</h2></legend><p class="note">Tú istú postavu môže mať aj viac hráčov.</p><div class="starrow" id="starMe"></div></fieldset>
     <div class="note" id="lAlone" hidden><p>Zatiaľ sedíš pri stole sám. Pošli ostatným kód, alebo si hru vyskúšaj so skúšobnými hráčmi. Za nich hádžeš ty, hlasujú sami.</p>
       <div class="bots" role="group" aria-label="Skúšobní hráči"><button type="button" data-bots="0">Nikto</button><button type="button" data-bots="3">+3</button><button type="button" data-bots="7">+7</button><button type="button" data-bots="15">+15</button></div></div>
     <form class="gform" id="gForm" autocomplete="off">
@@ -694,6 +705,7 @@ const MODES = {
   prd: {n: 'PRD mód', d: 'Najhoršie otázky, aké diváci poslali do relácie PRD, a chalani na ne aj tak odpovedali. Bez kocky, na každú sa debatuje.', f: Array(6).fill('prd'), nodie: true, img: 'prd-cover.webp'},
 };
 // svet, ktorý sa v lobby otvorí za vybraným módom
+const starOf = g => (online.find(p => p.id === g.id) || {p: 0}).p;
 const MWORLD = {klasika: 'klub', chaos: 'ulet', rychlovka: 'anonie', hlbka: 'hlbka', kreslo: 'iskra', hlasovacka: 'kto', prd: 'prd'};
 // čo sa dá hodiť po hráčovi; poradie čísluje aj Scena.toss
 const TOOLS = [
@@ -727,6 +739,9 @@ sessionStorage.setItem('kpId', me.id);
 let myQ = [].concat(load('kpQ', [])).filter(okQ).slice(0, 30);
 me.h = parseInt(localStorage.getItem('kpHat'), 10); if (!(me.h >= 0 && me.h < Scena.HATS.length)) { me.h = 1 + Math.floor(Math.random() * (Scena.HATS.length - 1)); localStorage.setItem('kpHat', me.h); }
 me.l = parseInt(localStorage.getItem('kpLook'), 10); if (!(me.l >= 0 && me.l < Scena.LOOKS)) { me.l = Math.floor(Math.random() * Scena.LOOKS); localStorage.setItem('kpLook', me.l); }
+// postava v PRD móde: Duklock, PPPíter alebo Roman Drevo; tú istú môže mať aj viac hráčov
+const NS = Scena.STARS.length, inPrd = () => !!S && S.mode === 'prd', okStar = x => Number.isInteger(x) && x >= 0 && x < NS;
+me.p = parseInt(localStorage.getItem('kpStar'), 10); if (!okStar(me.p)) me.p = Math.floor(Math.random() * NS);
 let sb = null, ch = null, code = '', S = null, online = [], joined = false, lastGood = 0, myVote = null;
 // Skúšobní hráči: len keď si v miestnosti sám, iba v tvojom mobile (nikam sa neposielajú). Za nich hádžeš ty, hlasujú sami.
 let real = [], bots = 0;
@@ -741,7 +756,7 @@ const BOTN = ['Lenka', 'Tomáš', 'Zuzka', 'Ema', 'Peter', 'Jana', 'Juraj', 'Iva
 function withBots() {
   let list = real;
   const gs = S && S.guests ? S.guests.slice(0, Math.max(0, MAXP - real.length)) : [];
-  if (gs.length) list = list.concat(gs.map(g => ({id: g.id, n: g.n, t: g.t, h: 1 + g.id.charCodeAt(1) % 7, l: g.id.charCodeAt(1) * 7 % 11, q: [], s: [], vote: null, guest: true}))).sort(byT);
+  if (gs.length) list = list.concat(gs.map(g => ({id: g.id, n: g.n, t: g.t, h: 1 + g.id.charCodeAt(1) % 7, l: g.id.charCodeAt(1) * 7 % 11, p: okStar(g.p) ? g.p : g.id.charCodeAt(1) % NS, q: [], s: [], vote: null, guest: true}))).sort(byT);
   if (!bots || !S || solo || real.length !== 1 || real[0].id !== me.id) return list;
   const names = BOTN.filter(n => !list.some(p => p.n.toLowerCase() === n.toLowerCase())).slice(0, Math.max(0, Math.min(bots, MAXP - list.length))), c = S.card;
   const ids = list.map(p => p.id).concat(names.map((_, i) => 'bot' + i));
@@ -750,7 +765,7 @@ function withBots() {
     const h = (c.n * 7 + i * 13 + c.t.length) % 97;
     return {id: c.n, v: c.c === 'anonie' ? (h % 3 ? 'ano' : 'nie') : ids[h % ids.length]};
   };
-  return list.concat(names.map((n, i) => ({id: 'bot' + i, n, t: me.t + 1 + i, h: 1 + (i * 3 + 1) % 7, l: (i * 4 + 1) % 11, q: [], s: [], vote: vote(i), bot: true}))).sort(byT);
+  return list.concat(names.map((n, i) => ({id: 'bot' + i, n, t: me.t + 1 + i, h: 1 + (i * 3 + 1) % 7, l: (i * 4 + 1) % 11, p: (me.p + 1 + i) % NS, q: [], s: [], vote: vote(i), bot: true}))).sort(byT);
 }
 // za skúšobného hráča, hráča bez mobilu a v hre na jednom mobile hádže ktokoľvek
 const canAct = a => !!a && (a.id === me.id || !!a.bot || !!a.guest || solo);
@@ -851,10 +866,9 @@ function seatsFor(n) {
 // Poradie pri stole začína hráčom po mne, farba patrí indexu v `online`, takže je všade rovnaká.
 // all = aj ja (skupinová fotka v lobby a na konci)
 function seatList(all) {
-  const i0 = online.findIndex(p => p.id === me.id), col = p => COLORS[online.indexOf(p) % COLORS.length];
-  if (all) return online.map(p => ({id: p.id, n: p.n, col: col(p), hat: p.h, look: p.l}));
-  const others = i0 < 0 ? online.slice() : online.slice(i0 + 1).concat(online.slice(0, i0));
-  return others.map(p => ({id: p.id, n: p.n, col: col(p), hat: p.h, look: p.l}));
+  // v PRD móde sedia za stolom všetci vrátane mňa, sú to chalani z relácie a klobúky nenosia
+  const prd = GL && inPrd(), i0 = online.findIndex(p => p.id === me.id), seat = p => ({id: p.id, n: p.n, col: COLORS[online.indexOf(p) % COLORS.length], hat: prd ? 0 : p.h, look: prd ? Scena.LOOKS + p.p : p.l});
+  return (all || prd || i0 < 0 ? online : online.slice(i0 + 1).concat(online.slice(0, i0))).map(seat);
 }
 
 function makeTable(host, id, y0 = 222, vh = 290) {
@@ -891,7 +905,7 @@ function makeTable(host, id, y0 = 222, vh = 290) {
     },
     // st: {players:[{id,n,col}], decks:[kategórie], active, hot, me, vote (id môjho hlasu alebo null, ak sa nehlasuje), counts, floor, top, die, anim}
     render(st) {
-      const sig = JSON.stringify([st, k, fontV]);
+      const sig = JSON.stringify([st, k, fontV, GL ? Scena.cam : 0]);
       if (sig === key || !host.offsetWidth) return;
       key = sig;
       const pl = st.players, n = pl.length, seats = seatsFor(n), ai = pl.findIndex(p => p.id === st.active);
@@ -962,6 +976,7 @@ function makeTable(host, id, y0 = 222, vh = 290) {
         const s = seats[i], z = Math.max(48, 66 * s.s * k);
         return p.id === st.dress ? `<button type="button" class="hit" data-hat="1" aria-label="Zmeniť si klobúk" style="left:${fx(s.x * k - z / 2)}px;top:${fx((s.y - 24 * s.s - y0) * k - z / 2)}px;width:${fx(z)}px;height:${fx(z)}px"></button>` : '';
       }).join('') : st.toss ? pl.map((p, i) => {
+        if (p.id === me.id) return '';
         const s = seats[i], z = Math.max(44, 58 * s.s * k);
         return `<button type="button" class="hit" data-hit="${esc(p.id)}" aria-label="Hodiť niečo po hráčovi ${esc(p.n)}" style="left:${fx(s.x * k - z / 2)}px;top:${fx((s.y - 14 * s.s - y0) * k - z / 2)}px;width:${fx(z)}px;height:${fx(z)}px"></button>`;
       }).join('') : st.vote == null ? '' : pl.map((p, i) => {
@@ -1012,7 +1027,7 @@ async function join(c, fresh) {
 }
 
 function send(event, payload) { if (ch && joined) ch.send({type: 'broadcast', event, payload}).catch(() => {}); }
-function track() { if (ch && joined) ch.track({id: me.id, n: me.n, t: me.t, h: me.h, l: me.l, q: myQ, s: mySeen, vote: myVote}).catch(() => {}); }
+function track() { if (ch && joined) ch.track({id: me.id, n: me.n, t: me.t, h: me.h, l: me.l, p: me.p, q: myQ, s: mySeen, vote: myVote}).catch(() => {}); }
 
 // Pošle náš stav, ak ho medzitým nikto iný neposlal. Rieši nováčikov aj tých, čo vypadli zo spojenia.
 function later() {
@@ -1056,7 +1071,7 @@ function cleanP(m) {
   if (!m || typeof m.id !== 'string') return null;
   const v = m.vote;
   return {
-    id: m.id.slice(0, 40), n: (typeof m.n === 'string' && m.n.trim().slice(0, 20)) || 'Hráč', t: +m.t || 0, h: Number.isInteger(m.h) && m.h >= 0 && m.h < Scena.HATS.length ? m.h : 0, l: Number.isInteger(m.l) && m.l >= 0 && m.l < Scena.LOOKS ? m.l : null,
+    id: m.id.slice(0, 40), n: (typeof m.n === 'string' && m.n.trim().slice(0, 20)) || 'Hráč', t: +m.t || 0, h: Number.isInteger(m.h) && m.h >= 0 && m.h < Scena.HATS.length ? m.h : 0, l: Number.isInteger(m.l) && m.l >= 0 && m.l < Scena.LOOKS ? m.l : null, p: okStar(m.p) ? m.p : hashStr(m.id) % NS,
     q: Array.isArray(m.q) ? m.q.filter(okQ).slice(0, 30).map(q => ({id: q.id.slice(0, 12), c: q.c, t: q.t.slice(0, 200)})) : [],
     s: Array.isArray(m.s) ? m.s.filter(x => typeof x === 'string' && x.length < 8).slice(-200) : [],
     vote: v && typeof v.v === 'string' ? {id: +v.id || 0, v: v.v.slice(0, 40)} : null,
@@ -1074,7 +1089,7 @@ function cleanS(p) {
     roll: r && Number.isInteger(r.f) && r.f >= 0 && r.f < 6 ? {n: num(r.n), f: r.f, p: Math.max(0, Math.min(1, num(r.p)))} : null,
     card: c && has(CATS, c.c) && typeof c.t === 'string' ? {id: str(c.id, 60), c: c.c, t: c.t.slice(0, 240), n: num(c.n), sw: num(c.sw), z: Number.isInteger(c.z) && c.z >= -1 && c.z < ZVRATY.length ? c.z : null, zx: str(c.zx, 20)} : null,
     used,
-    guests: gs.filter(g => g && typeof g.id === 'string' && typeof g.n === 'string' && g.n.trim()).slice(0, MAXP - 1).map(g => ({id: g.id.slice(0, 12), n: g.n.trim().slice(0, 20), t: num(g.t)})),
+    guests: gs.filter(g => g && typeof g.id === 'string' && typeof g.n === 'string' && g.n.trim()).slice(0, MAXP - 1).map(g => ({id: g.id.slice(0, 12), n: g.n.trim().slice(0, 20), t: num(g.t), ...(okStar(g.p) ? {p: g.p} : {})})),
   };
 }
 
@@ -1162,7 +1177,7 @@ function screen(id) {
 function render() {
   if (past) { screen('end'); renderEnd(); return; }
   if (!code && !solo) { screen('home'); homeScene(); return; }
-  if (solo) real = [{id: me.id, n: me.n, t: 0, h: me.h, l: me.l, q: myQ, s: mySeen, vote: null}];
+  if (solo) real = [{id: me.id, n: me.n, t: 0, h: me.h, l: me.l, p: me.p, q: myQ, s: mySeen, vote: null}];
   online = withBots();
   if (!S || S.phase === 'lobby') { screen('lobby'); renderLobby(); }
   else if (S.phase === 'end') { screen('end'); renderEnd(); }
@@ -1181,21 +1196,23 @@ function renderLobby() {
   $('#gLabel').textContent = solo ? 'Kto ďalší hrá?' : 'Hráč bez mobilu';
   $('#gNote').textContent = solo ? 'Mobil si budete podávať. Každý, kto je na ťahu, hodí kockou a prečíta kartu nahlas.' : 'Za hráča bez mobilu hodí kockou ktokoľvek z vás, keď je na ťahu.';
   $('#gForm').hidden = !ready || n >= MAXP;
-  setHTML($('#gList'), gs.map(g => `<li><span>${esc(g.n)}</span><button type="button" class="link" data-guest="${esc(g.id)}">Odstrániť</button></li>`).join(''));
+  setHTML($('#gList'), gs.map(g => `<li><span>${esc(g.n)}</span>${GL && inPrd() ? `<button type="button" class="pill alt sm" data-gstar="${esc(g.id)}" aria-label="Zmeniť postavu hráča ${esc(g.n)}, teraz ${Scena.STARS[starOf(g)]}">${Scena.STARS[starOf(g)]}</button>` : ''}<button type="button" class="link" data-guest="${esc(g.id)}">Odstrániť</button></li>`).join(''));
   for (const b of document.querySelectorAll('[data-bots]')) b.setAttribute('aria-pressed', +b.dataset.bots === bots);
   // hlasuje sa tajne vo vlastnom mobile, tak Hlasovačka na jednom mobile nejde
   for (const r of document.querySelectorAll('#lModes input')) { r.checked = ready && r.value === S.mode; r.disabled = !ready || (solo && !!MODES[r.value].vote); r.parentNode.classList.toggle('on', r.checked); r.parentNode.classList.toggle('off', r.disabled && ready); }
   for (const el of document.querySelectorAll('#lModes .pips')) setHTML(el, faces({mode: el.dataset.m, iskra: !S || S.iskra}).map(c => `<i data-c="${c}"></i>`).join(''));
   $('#lIskra').checked = !S || S.iskra; $('#lIskra').disabled = !ready;
   $('#lZv').checked = !!S && S.zv; $('#lZv').disabled = !ready; $('#hatName').textContent = Scena.HATS[me.h]; $('#lookName').textContent = `Postava ${me.l + 1} z ${Scena.LOOKS}`;
+  $('#lobby').classList.toggle('prd', GL && inPrd()); $('#hats').hidden = GL && inPrd(); $('#stars').hidden = !GL || !inPrd();
+  setHTML($('#starMe'), Scena.STARS.map((n, i) => `<button type="button" data-star="${i}" aria-pressed="${i === me.p}"><img src="prd-${i + 1}.webp" alt="" width="240" height="240"><b>${n}</b></button>`).join(''));
   renderQ();
   $('#lStart').disabled = !ready || !n;
   $('#lWait').textContent = !ready ? 'Pripájam sa do hry…' : solo ? (n > 1 ? 'Hra na jednom mobile, aj bez internetu.' : 'Pridaj ostatných hráčov, potom začni.') : alone && !S.guests.length ? (bots ? 'Skúšobná hra so skúšobnými hráčmi.' : 'Hráš sám, na skúšku.') : 'Začať môže ktokoľvek z miestnosti.';
   lobbyTable();
 }
 function lobbyTable() {
-  if (GL) { Scena.players(seatList(true), {group: true, drop: true}); Scena.decks(deckList()); Scena.die(!M().nodie); Scena.faces(faces()); if (S) worldTo(MWORLD[S.mode] || 'klub', true); }
-  lTable.render({players: seatList(GL), dress: GL ? me.id : null, anim: true, die: false, decks: deckList()});
+  if (GL) { if (S) worldTo(MWORLD[S.mode] || 'klub', true); Scena.players(seatList(true), {group: true, drop: true}); Scena.decks(deckList()); Scena.die(!M().nodie); Scena.faces(faces()); }
+  lTable.render({players: seatList(GL), dress: GL && !inPrd() ? me.id : null, anim: true, die: false, decks: deckList()});
 }
 
 // Koniec večera: každý mobil ukáže otázky, ktoré sa na ňom ukázali, a odloží si ich aj na neskôr.
@@ -1211,7 +1228,7 @@ function renderEnd() {
   $('#eSave').hidden = !n; $('#eLive').hidden = past; $('#eBack').hidden = !past;
   $('#eStage').hidden = $('#photoBox').hidden = !GL || past;
   setHTML($('#eAwards'), past ? '' : awards().map(([t, d]) => `<li><b>${esc(t)}</b>${esc(d)}</li>`).join(''));
-  if (GL && !past) { Scena.players(seatList(true), {group: true}); Scena.decks([]); worldTo('klub', true); layoutSide(); eTable.render({players: seatList(true), die: false}); }
+  if (GL && !past) { worldTo('klub', true); Scena.players(seatList(true), {group: true}); Scena.decks([]); layoutSide(); eTable.render({players: seatList(true), die: false}); }
 }
 async function saveHist() {
   const {d, l} = endList(), day = new Date(d).toLocaleDateString('sk-SK');
@@ -1275,7 +1292,7 @@ function layout() {
   let cy = 486, k = Math.min(W / 390, 1.1, (H - need) / (cy - TOP));
   if (k < .66) { cy = Math.max(446, Math.min(486, TOP + (H - need) / .66)); k = Math.min(W / 390, (H - need) / (cy - TOP)); }
   k = Math.max(.5, k);
-  const ex = Math.max(0, H - (cy - TOP) * k - need), oy = ex * .38 + (222 - TOP) * k, sx = (W - 390 * k) / 2;
+  const ex = Math.max(0, H - (cy - TOP) * k - need), oy = ex * (GL && inPrd() ? .98 : .38) + (222 - TOP) * k, sx = (W - 390 * k) / 2;
   // tlačidlá nesedia na spodku obrazovky, ale tesne pod kartou (s rezervou na dlhšiu kartu, aby neskákali)
   const rest = H - oy - (cy - 222) * k - Math.max(need, cw * .62);
   $('#actions').style.transform = rest > 0 ? `translateY(${-Math.round(rest)}px)` : '';
@@ -1296,10 +1313,10 @@ function layoutWide(st, W, H) {
   const sb = st.getBoundingClientRect(), stt = $('#gStatus').getBoundingClientRect();
   const rx = stt.left - sb.left, cl = rx + (rc - cw) / 2, ct = stt.bottom - sb.top + 14;
   // výška určí mierku a čo ostane do strán, vyplní širší stôl. Štúdio má nad stolom viac miesta, nech vidno stenu.
-  const Wl = rx - (GL ? 34 : 24), hh = S && S.mode === 'prd' ? 392 : 340, k = Math.max(.5, Math.min(Wl / 390, GL ? (H + 20) / hh : (H - 20) / 300, 3.4));
+  const Wl = rx - (GL ? 34 : 24), prd = GL && S && S.mode === 'prd', hh = prd ? 392 : 340, k = Math.max(.5, Math.min(Wl / 390, GL ? (H + 20) / hh : (H - 20) / 300, 3.4));
   if (GL) { Scena.shape((Wl / k / 2 - 57) / 142 - .07); G.pad = Math.max(0, (Wl - 390 * k) / 2); }
   $('#actions').style.transform = '';
-  placeAll((Wl - 390 * k) / 2, GL ? H - 296 * k : (H - 300 * k) / 2 + 10 * k, k, 560, cl, ct, cw, W);
+  placeAll((Wl - 390 * k) / 2, GL ? H - (prd ? 272 : 296) * k : (H - 300 * k) / 2 + 10 * k, k, 560, cl, ct, cw, W);
 }
 function placeAll(sx, oy, k, cy, cl, ct, cw, W) {
   G.k = k; G.sx = sx; G.oy = oy; G.W = W; G.cy = cy; G.cx = cl + cw / 2; G.ct = ct;
@@ -1754,7 +1771,7 @@ addEventListener('scroll', hideTip, {passive: true});
 document.addEventListener('click', e => {
   const menu = $('details.menu[open]');
   if (menu && !menu.contains(e.target)) menu.open = false;
-  const b = e.target.closest('[data-act],[data-vote],[data-del],[data-deck],[data-bots],[data-guest],[data-fx],[data-hit],[data-hat],[data-look]');
+  const b = e.target.closest('[data-act],[data-vote],[data-del],[data-deck],[data-bots],[data-guest],[data-fx],[data-hit],[data-hat],[data-look],[data-star],[data-gstar]');
   if (!b || !b.dataset.deck) hideTip();
   if (!b || b.disabled) return;
   if (b.dataset.bots) { bots = +b.dataset.bots; return render(); }
@@ -1762,6 +1779,8 @@ document.addEventListener('click', e => {
   if (b.dataset.fx) { tool = +b.dataset.fx; document.querySelectorAll('[data-fx]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.fx === tool)); const a = active(), ot = online.filter(p => p.id !== me.id && (!a || p.id !== a.id)); return throwAt(a && a.id !== me.id && !solo ? a.id : foe && online.some(p => p.id === foe) ? foe : (pick(ot) || a || {}).id, tool); }
   if (b.dataset.hit) return throwAt(b.dataset.hit, tool);
   if (b.dataset.look) { const n = Scena.LOOKS; me.l = (me.l + +b.dataset.look + n) % n; localStorage.setItem('kpLook', me.l); for (const p of real) if (p.id === me.id) p.l = me.l; track(); Zvuk.play('tick'); return render(); }
+  if (b.dataset.star) { me.p = +b.dataset.star; localStorage.setItem('kpStar', me.p); for (const p of real) if (p.id === me.id) p.p = me.p; track(); Zvuk.play('tick'); return render(); }
+  if (b.dataset.gstar) { const g = S.guests.find(x => x.id === b.dataset.gstar), n = g ? (starOf(g) + 1) % NS : 0; Zvuk.play('tick'); return commit(s => { s.guests = s.guests.map(x => x.id === b.dataset.gstar ? {...x, p: n} : x); }); }
   if (b.dataset.hat) { const n = Scena.HATS.length; me.h = (me.h + +b.dataset.hat + n) % n; localStorage.setItem('kpHat', me.h); for (const p of real) if (p.id === me.id) p.h = me.h; track(); Zvuk.play('tick'); return render(); }
   if (b.dataset.vote !== undefined) castVote(b.dataset.vote);
   else if (b.dataset.del !== undefined) delQ(b.dataset.del);

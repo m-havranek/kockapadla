@@ -7,8 +7,11 @@
    Keď WebGL2 nie je, Scena.init vráti false a hra ostane pri SVG stole. */
 const Scena = (() => {
   const WID = {klub: 0, hlbka: 1, iskra: 2, anonie: 3, ulet: 4, kto: 5, prd: 6};
-  const TH = .7, CT = Math.cos(TH), ST = Math.sin(TH), D = 4.2, U = 142, F = U * D, CX = 195, CY = 372, V0 = 222;
-  const EYE = [0, D * ST, D * CT], DS = .3, FLOOR = -1.05, SEAT = 1.17;
+  // Kamera: bežne pozerá na stôl zhora. V štúdiu PRD je vo výške očí, ako kamera relácie (aim).
+  const D = 4.2, CX = 195, V0 = 222, EYE = [0, 0, 0]; let CT, ST, U, F, CY, low = -1;
+  function aim(t) { if (t === low) return; low = t; const a = .7 + (.30 - .7) * t; CT = Math.cos(a); ST = Math.sin(a); U = 142 + 35 * t; F = U * D; CY = 372 + 30 * t; EYE[1] = D * ST; EYE[2] = D * CT; }
+  aim(0);
+  const DS = .3, FLOOR = -1.05, SEAT = 1.17;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t;
   const lin = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
   const CAT = {hlbka: lin('#2e5fd6'), iskra: lin('#c2391f'), anonie: lin('#f2be2e'), ulet: lin('#187a48'), kto: lin('#7350cc'), prd: lin('#1f5c66')};
@@ -58,9 +61,10 @@ const Scena = (() => {
     return m;
   }
   function ball(r = 1, seg = 48, n = 32) { const p = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI; p.push([Math.max(1e-4, Math.sin(a)) * r, Math.cos(a) * r]); } const m = lathe(p, seg); for (let i = 0; i < m.v.length; i += 9) for (let k = 0; k < 3; k++) m.v[i + 3 + k] = m.v[i + k] / r; return m; }
+  const hy2 = (a, b) => Math.sqrt(a * a + b * b), hy3 = (a, b, c) => Math.sqrt(a * a + b * b + c * c); // rýchlejšie než Math.hypot, sochy ho volajú miliónkrát
   const smn = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; }, smx = (a, b, k) => -smn(-a, -b, k);
   const cpT = (x, y, z, a, b, c, d, e, f) => { d -= a; e -= b; f -= c; return clamp(((x - a) * d + (y - b) * e + (z - c) * f) / (d * d + e * e + f * f), 0, 1); };
-  const cpl = (x, y, z, a, b, c, d, e, f, r0, r1) => { const t = cpT(x, y, z, a, b, c, d, e, f); return Math.hypot(x - a - (d - a) * t, y - b - (e - b) * t, z - c - (f - c) * t) - mix(r0, r1, t); };
+  const cpl = (x, y, z, a, b, c, d, e, f, r0, r1) => { const t = cpT(x, y, z, a, b, c, d, e, f); return hy3(x - a - (d - a) * t, y - b - (e - b) * t, z - c - (f - c) * t) - mix(r0, r1, t); };
   function sculpt(f, lo, hi, h0, occ, uv, lod = 1) { // f = tvar, occ = všetko, čo naň vrhá tieň, uv = váha ruky a poloha na rukáve
     const h = h0 * lod, n = lo.map((a, i) => Math.ceil((hi[i] - a) / h / 4) * 4), nx = n[0] + 1, ny = n[1] + 1, V = new Float32Array(nx * ny * (n[2] + 1)).fill(NaN), at = (i, j, k) => i + nx * (j + ny * k), act = [], far = [];
     for (let k = 0; k < n[2]; k += 4) for (let j = 0; j < n[1]; j += 4) for (let i = 0; i < n[0]; i += 4) {
@@ -107,9 +111,9 @@ vec2 vor(vec2 p,float t){vec2 n=floor(p),f=fract(p);float a=8.,b=8.;for(int j=-1
 `;
   // pozadie sveta: p je v polomeroch stola od jeho stredu, y hore
   const BACK = `
-uniform float uT; uniform float uAspect; uniform float uFlash; uniform vec2 uLook; uniform vec2 uTb; uniform sampler2D uWall;
+uniform float uT; uniform float uAspect; uniform float uFlash; uniform vec2 uLook; uniform vec2 uTb; uniform vec2 uCam; uniform sampler2D uWall; // uCam = sínus a kosínus sklonu kamery
 // bod obrazovky → bod na podlahe (y = -1.05)
-vec2 flr(vec2 p){float z=(-.803-1.161*p.y)/(.6442-.1821*p.y);return vec2(p.x*(4.876-z*.7648)/4.2,z);}
+vec2 flr(vec2 p){float z=(-1.05*uCam.y-(1.+.25*uCam.x)*p.y)/(uCam.x-p.y*uCam.y/4.2);return vec2(p.x*(4.2+1.05*uCam.x-z*uCam.y)/4.2,z);}
 float ln(float d,float w){float a=fwidth(d)+1e-4;return smoothstep(w+a,w-a*.2,abs(d));}
 // záhrada: kamenná dlažba, za ňou tráva, svetlo z girlandy
 vec3 yard(vec2 f){
@@ -208,9 +212,9 @@ vec3 back(int w,vec2 p){
   }
   if(w==6){
     // štúdio: tehlová stena s regálmi je nakreslená vo wall(), tu sa len postaví za stôl (rovina z = -1.75)
-    float y=(p.y*5.5384-4.735)/(3.2122+p.y*.6442);if(y<-1.05){vec2 f=flr(p);return stud(f)*mix(.35,1.,smoothstep(.0,.4,f.y+1.75));}
-    float x=p.x*(5.5384-y*.6442)/4.2;vec3 c=pow(textureLod(uWall,vec2((x+4.2)/8.4,1.-(min(y,1.94)+1.05)/3.),0.).rgb,vec3(2.2));
-    c=c*1.5+c*c*1.2;c*=mix(.45,1.,smoothstep(.0,.3,y+1.05));return c*smoothstep(2.6,1.5,y);
+    float dw=4.2+1.75*uCam.y,y=(p.y*dw-7.35*uCam.x)/(4.2*uCam.y+p.y*uCam.x);if(y<-1.05){vec2 f=flr(p);return stud(f)*mix(.35,1.,smoothstep(.0,.4,f.y+1.75));}
+    float x=p.x*(dw-y*uCam.x)/4.2;vec3 c=pow(textureLod(uWall,vec2((x+4.2)/8.4,1.-(min(y,2.54)+1.05)/3.6),0.).rgb,vec3(2.2));
+    c=c*1.5+c*c*1.2;c*=mix(.45,1.,smoothstep(.0,.3,y+1.05));return c*smoothstep(4.6,1.9,y);
   }
   // záhrada po západe slnka: obloha, kopce, stromy, girlanda so žiarovkami
   const float Z=1.02;if(p.y<Z)return yard(flr(p));
@@ -264,7 +268,7 @@ const vec3 SKA[7]=vec3[7](vec3(.40,.42,.58),vec3(.16,.42,.75),vec3(.42,.14,.12),
 const vec3 GNA[7]=vec3[7](vec3(.26,.18,.15),vec3(.03,.09,.24),vec3(.60,.16,.04),vec3(.25,.22,.16),vec3(.14,.06,.18),vec3(.07,.04,.15),vec3(.20,.17,.16));
 const vec3 FOG[7]=vec3[7](vec3(.10,.07,.09),vec3(.02,.16,.42),vec3(.22,.05,.03),vec3(.45,.30,.06),vec3(.03,.12,.09),vec3(.02,.01,.06),vec3(.06,.05,.05));
 float rbx(vec2 p,float b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
-float icon(float i,vec2 u){if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;return texture(uIc,vec2((i+clamp(u.x,.01,.99))/6.,1.-u.y)).r;}
+float icon(float i,vec2 u){if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return 0.;return texture(uIc,vec2((i+clamp(u.x,.01,.99))/12.,1.-u.y)).r;}
 float shade(){if(uShOn<.5)return 1.;vec3 s=vS;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)return 1.;s.z-=.004;float a=0.;const float e=3.2/2048.;
   a+=texture(uSh,s+vec3(-e,-e*.4,0.));a+=texture(uSh,s+vec3(e,e*.4,0.));a+=texture(uSh,s+vec3(-e*.4,e,0.));a+=texture(uSh,s+vec3(e*.4,-e,0.));a+=texture(uSh,s+vec3(-e*.5,-e*.5,0.)*.7);a+=texture(uSh,s+vec3(e*.5,e*.5,0.)*.7);return a/6.;}
 float caus(vec2 q){vec2 p=mod(q*5.2,6.283)-250.,i=p;float c=1.,t=uT*.55+23.;for(int n=0;n<4;n++){float k=t*(1.-3.5/float(n+1));i=p+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x));c+=1./length(vec2(p.x/(sin(i.x+k)/.005),p.y/(cos(i.y+k)/.005)));}c=1.17-pow(c/4.,1.4);return clamp(pow(abs(c),8.),0.,1.);}
@@ -324,9 +328,69 @@ void main(){
     c+=vec3(1.,.95,.84)*smoothstep(.16,.0,abs(d-uFr))*step(.01,uFr)*1.6;
     o=vec4(mix(fin(c,gl_FragCoord.xy),bk,smoothstep(1.55,2.5,r)),1.);return;
   }else if(uKind==7){float l=length(vU2());o=vec4(0.,0.,0.,uA.x*pow(max(0.,1.-l),1.6));return;
-  }else if(uKind==24){ // postavičky z lesklého plastu; uSt = účes a časť (0 hlava, 1 telo, 2 ruky, 3 vlasy); vF = zatienenie spočítané pri modelovaní
-    float ao1=mix(.30,1.,vF),aa,nv=max(dot(N,V),0.);vec3 k=vO,wr=vec3(.10),spc=vec3(0.);float sg=0.,sp=20.,sheen=0.;int bt=int(uSt.y+.5),pt=int(uA.x+.5);
-    {
+  }else if(uKind>=20){ // postavičky z lesklého plastu; uSt = účes a časť (0 hlava, 1 telo, 2 ruky, 3 vlasy); vF = zatienenie spočítané pri modelovaní
+    float ao1=mix(uKind==20?.68:.30,1.,vF),aa,nv=max(dot(N,V),0.);vec3 k=vO,wr=vec3(.10),spc=vec3(0.);float sg=0.,sp=20.,sheen=0.;int bt=int(uSt.y+.5),pt=int(uA.x+.5);
+    if(uKind<24){ // ľudia PRD módu: 20 tvár, 21 látka, 22 vlasy a brada, 23 koža; uSt.x = 1 Duklock, 2 PPPíter, 3 Roman
+      int st=int(uSt.x+.5);
+      if(uKind==20||uKind==23){wr=vec3(.42,.22,.16);sg=.20;sp=24.;al*=.95+.09*vn(k.xy*9.+k.z*5.);
+        if(st==1){vec2 c=(uKind==20?k.xy*17.:vec2(k.x*95.+k.y*60.,k.z*95.)),ic=floor(c);al=mix(al,al*vec3(.80,.60,.50),smoothstep(.26,.10,length(fract(c)-.5-.4*(vec2(h2(ic),h2(ic+7.))-.5)))*step(.62,h2(ic+3.))*.32);}
+        al*=.965+.07*vn((k.xy+k.z*.7)*(uKind==20?64.:380.));
+        if(uKind==23&&st==2){float l=vU.y,z=k.x<0.?smoothstep(.50,.56,l)*smoothstep(.93,.88,l):smoothstep(.40,.43,l)*smoothstep(.54,.51,l),q=vn(k.xy*46.+k.z*31.)*2.6+k.y*26.,ln=smoothstep(.17,.07,abs(fract(q)-.5));al=mix(al,al*vec3(.30,.34,.38),z*max(ln,.8*step(.80,vn(k.xz*30.+k.y*17.)))*.85);}}
+      if(uKind==21){
+        float y=k.y,xx=abs(k.x),f=step(0.,k.z),arm=vU.y,a2=min(fwidth(y),.006)+.0006,ax2=min(fwidth(k.x),.006)+.0006;bool body=arm<.02;float sk=0.;
+        if(pt==0){
+          if(st<3&&!body)al*=1.-.40*smoothstep(.004,.0,abs(arm-(st==1?.392:.252)));
+          if(st==1&&body){vec2 q=(k.xy-vec2(.082,-.112))/.014;float tr=max(abs(q.x)*.87+q.y*.5,-q.y)-.62,lg=max(smoothstep(.16+.1,.16-.05,abs(tr)),smoothstep(.36,.26,length(q-vec2(0.,1.42))));lg=max(lg,smoothstep(.20,.10,abs(q.x))*step(-.6,q.y)*step(q.y,.4));al=mix(al,S3(.86,.13,.22),lg*f*step(-.14,k.y)*step(k.y,-.07));}
+          if(st==2&&body){vec2 q=vec2(k.x/.230+.5,(k.y+.118+.35*k.x*k.x)/.230*2.+.5);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.)al=mix(al,S3(.13,.12,.13),texture(uIc,vec2((10.+2.*q.x)/12.,1.-q.y)).r*f);}
+          if(st==3){float v=.046+.040*smoothstep(-.38,.0,y);float in1=body?smoothstep(ax2,-ax2,xx-v)*f:0.;al*=.90+.16*vn(k.xy*34.+k.z*27.);
+            if(body){float se=smoothstep(.0018+ax2,.0018-ax2,abs(xx-v-.016));vec2 pq=vec2(xx-.128,y+.175);float pk=max(abs(pq.x)-.034,abs(pq.y)-.038),fl=max(abs(pq.x)-.036,abs(pq.y-.030)-.012);se=max(se,smoothstep(.0020+a2,.0020-a2,abs(pk)));al=mix(al,al*.55,se*f);al*=1.-.25*smoothstep(a2,-a2,fl)*f;al=mix(al,S3(.72,.58,.34),smoothstep(.0058+a2,.0058-a2,length(vec2(k.x-v-.008,(fract((y+.02)/.075)-.5)*.075)))*f*step(y,-.10));}
+            al=mix(al,uHr*(1.-.5*smoothstep(.014,.0,v-xx)),in1);if(!body)al*=1.-.35*smoothstep(.006,.0,abs(arm-.93));}
+        }
+        if(pt==2){float w=fract(atan(k.x,k.z+.03)*26.);al*=1.-.30*smoothstep(.3,.0,abs(w-.5))*smoothstep(.5,.2,fwidth(atan(k.x,abs(k.z+.03))*26.));}
+        vec2 q=vec2(atan(vK.x,vK.z)*(body?.16:.07),body?y:arm*.30)*420.;float fa=smoothstep(.8,.25,max(fwidth(q.x),fwidth(q.y)));al*=1.+fa*.07*sin(q.x*3.14)*sin(q.y*3.14)*(1.-sk);al*=.95+.10*vn(k.xy*26.+k.z*19.);
+        sheen=mix(.45,.1,sk);wr=mix(vec3(.16),vec3(.42,.22,.16),sk);sg=.20*sk;sp=24.;}
+      if(uKind==22){
+        float br=step(.5,uA.x),s=mix(vn(vec2(k.x*17.+k.z*9.,k.y*5.+k.z*4.))*.6+vn(vec2(k.x*39.-k.z*21.,k.y*9.))*.4,vn(vec2(k.x*30.+k.z*14.,k.y*13.))*.6+vn(vec2(k.x*61.,k.y*24.+k.z*18.))*.4,br);al*=.55+.90*s;if(br>.5)al=mix(al,al*vec3(1.35,1.12,.85),smoothstep(.55,.85,s));
+        if(st==2&&br<.5)al=mix(al,uHr*.62,.62*smoothstep(.52,-.02,k.y));vec3 T=normalize(cross(N,normalize(vec3(N.z,.0,-N.x)+1e-4))+.35*(s-.5));float th=dot(T,normalize(uL+V));spc=(al*2.2+.030)*pow(sqrt(max(0.,1.-th*th)),60.)*mix(.65,.25,br)*(.4+s);wr=vec3(.20);sheen=.22;}
+      if(uKind==20){if(st==2)k.x*=1.09;
+        aa=min(fwidth(k.x)+fwidth(k.y),.05)+.004;float ax=abs(k.x),sd=sign(k.x),fz=smoothstep(.20,.42,k.z),op=uA.z,o1=smoothstep(.08,.24,uA.w);vec2 g=uB.zw;vec3 ink=S3(.10,.07,.07),sk0=al;
+        al=mix(al,al*vec3(1.10,.74,.68),.50*exp(-pow(length((k.xy-vec2(0.,-.18))/vec2(.16,.13)),2.))*fz);
+        al=mix(al,al*vec3(1.14,.68,.62)+vec3(.02,.0,.0),exp(-pow(length(vec2(ax-.46,k.y+.20)/vec2(.21,.16)),2.))*(st==1?.80:.42)*fz);
+        float nl=st==2?-.050:st==3?-.010:0.;al=mix(al,al*vec3(.36,.22,.20),smoothstep(1.35,.75,length(vec2(ax-.060,k.y+.231-nl)/vec2(.030,.016)))*.85*fz); // nozdry
+        al=mix(al,al*vec3(.80,.66,.62),exp(-pow(abs(ax-.150)/.020,2.))*smoothstep(-.27,-.22,k.y-nl)*smoothstep(-.12,-.17,k.y-nl)*.7*fz); // krídla nosa
+        al*=1.-.16*exp(-pow(k.x/.026,2.))*smoothstep(-.42,-.36,k.y)*smoothstep(-.27,-.31,k.y)*fz; // jamka nad perou
+        {float cw=0.;for(int i=0;i<3;i++){vec2 q=vec2(ax-.475,k.y-.035-.030*float(i-1));cw=max(cw,smoothstep(.0055+aa*.5,.0,abs(q.y-(float(i)-1.)*.55*q.x))*smoothstep(.0,.02,q.x)*smoothstep(.085,.04,q.x));}al=mix(al,al*vec3(.72,.58,.54),cw*(st==2?.22:.45)*fz);} // vrásky smiechu
+        // strnisko
+        if(st==2){float sb=smoothstep(-.28,-.56,k.y-.40*ax*ax)*smoothstep(-.35,.10,k.z);sb=max(sb*.85,smoothstep(1.35,.55,length((k.xy-vec2(0.,-.375))/vec2(.25,.075)))*fz);sb*=1.-smoothstep(1.25,.8,length((k.xy-vec2(0.,-.485))/vec2(.20,.060)));sb*=mix(.66,1.05,exp(-pow(length((k.xy-vec2(0.,-.62))/vec2(.34,.28)),2.)));sb*=smoothstep(-.96,-.80,k.y);al=mix(al,uHr*.6+al*.22,sb*.88*(.80+.25*vn(k.xy*70.)+.15*vn(k.xy*140.)));}
+        // oči: bielko, dúhovka, viečka
+        vec2 r=st==1?vec2(.118,.066):st==2?vec2(.122,.078):vec2(.120,.080),e=vec2(ax-.300,k.y-.035);float ox=e.x/r.x,lt=r.y*sqrt(max(0.,1.-ox*ox)),up=lt*(st==1?.72:st==2?.68:1.)*max(op,.0)-.10*r.y,lo=-lt*.80;
+        float in1=smoothstep(aa*.6,-aa*.6,max(e.y-up,lo-e.y))*step(abs(ox),1.)*step(.3,op)*fz;
+        al=mix(al,al*vec3(.74,.62,.60),smoothstep(1.75,1.0,length(e/r*vec2(.95,.9)))*.55*fz);
+        vec2 ic=vec2(k.x-sd*.300-g.x*.040,e.y-g.y*.022-.004);float il=length(ic),ir=st==2?.064:.060;
+        vec3 ec=vec3(.80,.78,.75)*mix(.55,1.,smoothstep(up+.004,up-.045,e.y));vec3 icol=st==1?S3(.34,.44,.50):st==2?S3(.50,.60,.47):S3(.38,.25,.15);
+        icol*=.75+.6*smoothstep(-.02,-.05,ic.y)*.8+.25*vn(vec2(atan(ic.y,ic.x)*7.,il*30.));icol=mix(icol,ink,smoothstep(ir-.018,ir,il));icol=mix(icol,ink*.4,smoothstep(ir*.46+aa*.4,ir*.46-aa*.4,il));
+        ec=mix(ec,icol,smoothstep(ir+aa*.5,ir-aa*.5,il));al=mix(al,ec,in1);sg=mix(sg,.8,in1);sp=mix(sp,140.,in1);
+        al=mix(al,vec3(1.),smoothstep(.017+aa*.5,.017-aa*.5,length(ic-vec2(-.022,.026)))*in1);
+        float ly=op<.3?lo*.6:up,la=smoothstep((st==1?.012:.015)+aa*.6,(st==1?.012:.015)-aa*.4,abs(e.y-ly-.004))*smoothstep(1.10,.98,abs(ox));al=mix(al,ink,la*fz);al=mix(al,ink,smoothstep(.010+aa*.5,.002,abs(e.y-ly-.35*(e.x-r.x*.80)-.004))*smoothstep(r.x*.72,r.x*.86,e.x)*smoothstep(r.x*1.26,r.x*1.08,e.x)*.85*fz);
+        al=mix(al,al*.62,smoothstep(.007+aa*.6,.007-aa*.3,abs(e.y-lo+.004))*smoothstep(1.,.8,abs(ox))*.6*fz);
+        al=mix(al,al*.60,smoothstep(.007+aa*.6,.007-aa*.3,abs(e.y-lt*(st==1?.95:st==2?1.02:1.32)-.012))*smoothstep(1.05,.8,abs(ox))*.6*fz); // záhyb viečka
+        // obočie z chĺpkov
+        float bx=ax-(st==2?.315:.30),bh=st==1?.215:st==2?.190:.255,bt2=(st==1?.030:st==2?.040:.034)*smoothstep(.27,-.02,bx-.0)*smoothstep(-.24,-.16,bx)*1.15,by=k.y-bh-uB.x-(st==2?-.02:st==1?.0:-.03)*bx+(st==2?.95:.85)*bx*bx;
+        al=mix(al,uHr*(st==1?.8:.45)*(.7+.6*vn(vec2(k.x*46.+k.y*30.*sd,k.y*14.))),smoothstep(bt2+aa*.7,bt2-aa*.5,abs(by))*step(.004,bt2)*fz);
+        // ústa a ryhy pri úsmeve
+        float gr=st==2?.5:.2;al=mix(al,al*vec3(.70,.56,.54),smoothstep(.022+aa,.0,abs(ax-.225-.62*max(-.20-k.y,0.)+.55*max(-.36-k.y,0.)))*smoothstep(-.17,-.24,k.y)*smoothstep(-.60,-.46,k.y)*.62*gr*mix(.4,1.,o1)*fz);
+        vec2 m=k.xy-vec2(0.,st==1?-.522:-.490);float mw=st==2?.250:st==3?.270:.175,u=m.x/mw,c2=max(0.,1.-u*u),tp=(st==1?.6:st==2?mix(1.15,.85,o1):1.15)*m.x*m.x,h=(st==3?.055+.10*uA.w:.03+(st==1?.14:st==2?.13:.25)*uA.w);vec3 lc=sk0*vec3(.82,.46,.44);
+        float lips=smoothstep(1.+aa*8.,1.-aa*4.,length(vec2(u/1.02,(m.y-tp)/(m.y>tp?(st==2?.036:.050):(st==2?.050:.062)))));al=mix(al,lc*(st==2&&m.y>tp?.62:1.),lips*(1.-o1)*(st==1?.75:.90)*fz);if(st==2)sg*=1.-.9*lips*fz;
+        al=mix(al,ink*1.3,smoothstep(.012+aa*.6,.012-aa*.4,abs(m.y-tp-.010*sd*uB.x))*smoothstep(mw+.03,mw-.01,ax)*(1.-o1)*fz);
+        float t1=tp+.012*c2,b1=tp-h*pow(c2,.62),lp=.034*pow(c2,.4);al=mix(al,lc,smoothstep(aa,-aa,max(m.y-t1-lp*.8,b1-lp*1.25-m.y))*step(ax,mw)*o1*fz);
+        float mo=smoothstep(aa*.7,-aa*.7,max(m.y-t1,b1-m.y))*step(ax,mw)*o1*fz;vec3 mi=mix(S3(.20,.04,.05),S3(.78,.33,.33),smoothstep(aa,-aa,length((m-vec2(0.,-h-.01))/vec2(1.35,.8))-.10));
+        float tt=t1-(st==3?h*.86:st==1?.036:.042+.012*uA.w)*pow(c2,.35);vec3 th=(st==2?vec3(.52,.49,.43):vec3(.90,.88,.82))*(1.-.30*smoothstep(.010,.0,abs(fract(m.x/.052+.5)-.5)*.052)*smoothstep(.02,.008,aa))*mix(.72,1.,c2);mi=mix(mi,th,smoothstep(-aa*.5,aa*.5,m.y-tt));if(st==3)mi=mix(mi,ink*1.5,0.);al=mix(al,mi,mo);sg=mix(sg,st==2?.05:.45,mo);
+        // sadze a paradajka
+        al=mix(al,al*.16+.004,uA.y*(.65+.35*vn(k.xy*6.)));if(uA.y>.3)al=mix(al,vec3(.9),in1*uA.y);
+        vec2 tq=k.xy-vec2(-.20,.30);float ta=atan(tq.y,tq.x),tR=uA.x*(.47+.10*sin(ta*5.+1.)+.06*sin(ta*9.)),spl=smoothstep(.03,-.03,length(tq*vec2(1.,k.y<.3?.62:1.))-tR)*step(.01,uA.x)*smoothstep(-.3,.1,k.z);vec2 tc=k.xy*7.5,ti=floor(tc);
+        float s2=smoothstep(.20,.13,length((fract(tc)-.5-.3*(vec2(h2(ti),h2(ti+5.))-.5))*vec2(1.,.65)))*step(.45,h2(ti+2.));al=mix(al,mix(S3(.95,.27,.12)*(.85+.25*vn(k.xy*7.)),S3(.99,.84,.48),s2*.9),spl);
+      }
+    }else{
       int prt=int(uSt.z+.5);k=vO/.135;aa=fwidth(k.x)+fwidth(k.y)+.004;float ax=abs(k.x),sd=sign(k.x),fz=smoothstep(.12,.30,k.z);vec3 ink=S3(.12,.09,.10);
       if(prt==2){float hd=smoothstep(.74,.78,vU.y);al=mix(al,uHr,hd);}
       if(prt==1){float y=vO.y,a2=fwidth(y)+.0006,f=step(0.,vO.z);
@@ -351,7 +415,7 @@ void main(){
       }
       sg=max(sg,.55);sp=110.;wr=vec3(.10);float fr=pow(1.-nv,4.);spc=vec3(.006)+fr*.22;sheen=.15;
     }
-    float dl=dot(N,uL),sh=shade();vec3 nd=clamp((dl+wr)/(1.+wr),0.,1.);nd*=mix(vec3(1.),vec3(1.05,.97,.93),1.-nd);vec3 A=mix(GNA[w],SKA[w],N.y*.5+.5)*ao1,K=KEY[w]*(w==0?exp(-dot(vP.xz,vP.xz)*.12):1.);
+    float dl=dot(N,uL),sh=shade();if(uKind==20)sh=mix(.5,1.,sh);vec3 nd=clamp((dl+wr)/(1.+wr),0.,1.);nd*=mix(vec3(1.),vec3(1.05,.97,.93),1.-nd);vec3 A=mix(GNA[w],SKA[w],N.y*.5+.5)*ao1,K=KEY[w]*(w==0?exp(-dot(vP.xz,vP.xz)*.12):1.);
     vec3 c=al*(A+K*.95*nd*sh*mix(.75,1.,ao1)+K*.17*nv*ao1);
     vec3 H=normalize(uL+V);c+=pow(max(dot(N,H),0.),sp)*sg*K*sh+spc*K*(sh*.8+.2);c+=al*sheen*pow(1.-nv,3.)*(A+K*.25)*ao1;
     if(w==1)c+=al*caus(vP.xz*1.2+vP.y*.4)*max(N.y,0.)*sh*S3(.55,.92,1.)*1.1;if(w==2)c+=al*S3(1.,.4,.1)*max(-N.y*.6+.4,0.)*.55*(.75+.25*sin(uT*7.+vP.x*3.));
@@ -359,7 +423,9 @@ void main(){
     if(w==0||w==6)c+=(al*.8+.03)*(w==0?vec3(1.5,.72,.36):mix(vec3(1.15,.35,1.45),vec3(.20,1.15,1.10),smoothstep(-.35,.35,N.x)))*pow(1.-nv,2.6)*smoothstep(-.1,.9,dot(N,normalize(vec3(w==0?-.2:0.,.35,-1.))))*(w==0?1.1:1.9)*ao1;else c+=pow(1.-nv,3.5)*SKA[w]*.25*ao1;
     float fog=w==1?.16:w==5||w==0||w==6?.0:.04;c=mix(c,FOG[w],clamp(fog*(1.-vP.z)*.8,0.,.5));c+=vec3(1.,.95,.84)*smoothstep(.13,.0,abs(d-uFr))*step(.01,uFr)*1.6;o=vec4(fin(c,gl_FragCoord.xy),1.);return;
   }else if(uKind==9){vec2 q=vec2(atan(vK.x,vK.z)*9.,vK.y*11.);float m=max(abs(fract(q.x)-.5),abs(fract(q.y)-.5));al*=mix(.35,1.3,smoothstep(.34,.46,m));gl=.7;}
-  else if(uKind==11){float y=vO.y/.2;al=mix(S3(.90,.20,.20),S3(.47,.36,.80),smoothstep(.15,.95,y));float ic=icon(5.,vec2(atan(vO.x,vO.z)/1.7+.5,(vO.y-.045)/.095));al=mix(al,S3(.09,.08,.12),ic);if(y>.90||y<.06)al=S3(.75,.76,.78);gl=.95;}
+  else if(uKind==11){float y=vO.y/.2;al=uCol.r>uCol.b*1.5?mix(S3(.42,.72,.16),S3(.96,.52,.10),smoothstep(.15,.90,y)):mix(S3(.52,.16,.72),S3(.16,.22,.86),smoothstep(.15,.90,y));float ic=icon(6.,vec2((.169-vO.y)/.150,.5+atan(vO.x,vO.z)*1.075));al=mix(al,S3(.09,.08,.12),ic);if(y>.90||y<.06)al=S3(.75,.76,.78);gl=.95;}
+  else if(uKind==12){ // kniha: predok +z, chrbát -x
+    vec3 q=vO+.5;if(abs(vK.z)>.6)al=texture(uIc,vec2((7.+2.*clamp(vK.z>0.?q.x:1.-q.x,.004,.996))/12.,1.-clamp(q.y,.004,.996))).rgb,al=pow(al,vec3(2.2));else if(vK.x<-.6)al=pow(texture(uIc,vec2((9.02+.96*q.z)/12.,1.-q.y)).rgb,vec3(2.2));else if(max(abs(q.z-.5)*2.,0.)>.80)al=S3(.95,.80,.11);else al=S3(.95,.92,.84)*(.78+.22*step(.5,fract(q.z*14.)));gl=.35;em+=al*.42;}
   float ndl=max(dot(N,uL),0.),sh=shade();vec3 A=mix(GNA[w],SKA[w],N.y*.5+.5);
   vec3 K=KEY[w]*(w==0?exp(-dot(vP.xz,vP.xz)*.12):1.);
   vec3 c=al*(A+K*ndl*sh)*ao;
@@ -467,12 +533,14 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
   /* ---------- miesta pri stole ---------- */
   // miesta po obvode sú od seba rovnako ďaleko, vpredu ostáva medzera pre teba
   function angles(n) {
-    const a0 = Math.max(70, 180 - (n - 1) * 27) * Math.PI / 180, S = 240, P = [];
+    const a0 = (w1 === 6 && n < 9 ? Math.max(84, 180 - (n - 1) * 23) : Math.max(70, 180 - (n - 1) * 27)) * Math.PI / 180, S = 240, P = [];
     const at = r => { const e = edge(r), o = mix(.07, .15, Math.abs(e.nz)); return {x: e.x + e.nx * o, z: e.z + e.nz * o, nx: e.nx, nz: e.nz, o}; };
     if (n === 1) return [at(Math.PI)];
     let L = 0; for (let i = 0; i <= S; i++) { const p = at(a0 + (2 * Math.PI - 2 * a0) * i / S); if (i) L += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z); p.l = L; P.push(p); }
     return Array.from({length: n}, (_, i) => P.reduce((a, b) => Math.abs(b.l - L * i / (n - 1)) < Math.abs(a.l - L * i / (n - 1)) ? b : a));
   }
+  // štúdio: chalani sedia za stolom oproti kamere; keď je ich veľa, kamera sa zdvihne, aby sa neprekrývali
+  const recam = n => aim(w1 === 6 ? clamp((13 - n) / 6, 0, 1) : 0);
   const size = n => clamp((1.02 - (n - 5) * .036) * Math.pow(TA / 1.1, .45), .6, 1.1);
   const seat3 = (e, s) => [e.x, .15 + .27 * s, e.z];
   function seats(n) { const s = size(n); return angles(n).map(r => { const o = proj(seat3(r, s)), z = .175 * s * o.s / 21; return {x: o.x, y: o.y + 14 * z, s: z, far: r.z < 0}; }); }
@@ -496,8 +564,24 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     [[3, 0], [3, 12], [2, 24], [1, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 36, o); });
     gl.bindVertexArray(null); return {a, n: m.ix.length, tall: m.v.length};
   }
+  const FN = '"Familjen Grotesk",sans-serif';
+  function bookArt(x, X, S, mid) { // Kde všade som (ne)zomrel: žltá obálka s polaroidom a čarbanicami
+    const H = S * 1.31, YL = '#F3CB1C', line = (c, w, d) => { x.strokeStyle = c; x.lineWidth = w; x.stroke(new Path2D(d)); }; x.fillStyle = YL; x.fillRect(X, 0, S * 3, S);
+    x.save(); x.beginPath(); x.rect(X, 0, S * 2, S); x.clip(); x.translate(X, 0); x.scale(2 * S / 256, S / H * S / 256); x.lineCap = x.lineJoin = 'round'; // kreslí sa na 256 x 335
+    x.fillStyle = '#E8703A'; x.beginPath(); x.ellipse(205, 6, 42, 15, .1, 0, 7); x.fill();
+    line('#FFF3B0', 4, 'M60 20q10-14 22-4 12-10 22 0 14-4 14 8-4 12-20 8-10 8-22 0-16 2-16-12zM14 84q4-12 14-8 8-10 16 0 10 2 6 12-10 8-22 6-14 2-14-10z');
+    line('#D9412B', 5, 'M24 14l12 8-8 8 14 4M150 14h8M170 22h.1M184 12h.1M178 30h.1M194 30h.1M22 200l8-6-6-10 8-6-6-12 8-8M232 200v34'); line('#4C9A3F', 5, 'M28 158q-16-14-24 0M28 158q-6-20-20-20M28 158q10-20 24-8M232 196q-14-14-24-2M232 196q-4-18 14-20M232 196q14-10 22 4');
+    x.fillStyle = '#D9412B'; x.beginPath(); x.moveTo(226, 318); x.bezierCurveTo(190, 292, 214, 270, 228, 288); x.bezierCurveTo(244, 268, 268, 290, 226, 318); x.fill();
+    x.shadowColor = 'rgba(120,80,0,.55)'; x.shadowBlur = 6; x.shadowOffsetY = 3; x.fillStyle = '#fff'; mid('KDE VŠADE', 132, 50, 176); mid('SOM', 132, 76, 54); mid('ZOMREL', 152, 103, 134); x.shadowColor = 'transparent'; x.fillStyle = '#3A2A20'; mid('(NE)', 60, 103, 34, '500');
+    x.save(); x.translate(130, 212); x.rotate(.03); x.fillStyle = '#FBF8F0'; x.fillRect(-76, -80, 152, 160); x.beginPath(); x.rect(-67, -72, 134, 124); x.clip(); x.fillStyle = '#6FA9D6'; x.fillRect(-67, -72, 134, 124); x.fillStyle = '#A9996A'; x.fillRect(-67, 2, 134, 60);
+    line('#fff', 4, 'M-34-62l-16 14 12 2-16 12 14 2-14 14 16 2M34-62l16 14-12 2 16 12-14 2 14 14-16 2');
+    x.fillStyle = '#5B4A38'; x.beginPath(); x.ellipse(0, 58, 50, 30, 0, 0, 7); x.fill(); x.fillStyle = '#A86B47'; x.fillRect(-12, 10, 24, 26); x.beginPath(); x.ellipse(0, -8, 24, 32, 0, 0, 7); x.fill(); x.fillStyle = '#4A2E20'; x.beginPath(); x.ellipse(0, 12, 21, 13, 0, 0, Math.PI); x.fill();
+    x.fillStyle = '#2A1C14'; x.beginPath(); x.ellipse(0, -32, 28, 18, 0, 0, 7); x.fill(); x.fillRect(-15, -16, 11, 4); x.fillRect(4, -16, 11, 4); x.restore();
+    x.fillStyle = '#2B2B30'; mid('Peter „PPPíter“ Popluhár', 128, 279, 116, '500'); x.fillStyle = '#fff'; mid('IKAR', 132, 312, 30); x.restore();
+    x.save(); x.translate(X + S * 2.5, S / 2); x.rotate(Math.PI / 2); x.scale(1, 3.4); x.fillStyle = '#fff'; mid('KDE VŠADE SOM (NE)ZOMREL', 0, 0, S * .86); x.restore(); x.textAlign = 'left';
+  }
   function icons() {
-    const c = document.createElement('canvas'), S = 256; c.width = S * 6; c.height = S; const x = c.getContext('2d');
+    const c = document.createElement('canvas'), S = 256; c.width = S * 12; c.height = S; const x = c.getContext('2d');
     x.fillStyle = '#000'; x.fillRect(0, 0, c.width, S); x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = 'round';
     const at = (i, f) => { x.save(); x.translate(i * S + S * .1, S * .1); x.scale(S * .8 / 24, S * .8 / 24); f(); x.restore(); };
     const circ = (a, b, r, fill) => { x.beginPath(); x.arc(a, b, r, 0, 7); fill ? x.fill() : x.stroke(); };
@@ -507,6 +591,13 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     at(3, () => { x.lineWidth = 2.8; x.stroke(new Path2D('M2.5 12c2.2-5 4.4-5 6.3 0s4.1 5 6.3 0 4.1-5 6.4 0')); });
     at(4, () => [4.8, 12, 19.2].forEach(a => circ(a, 12, 2.9, 1)));
     at(5, () => x.fill(new Path2D(TALK)));
+    // 6 nápis Qapka: stred kresleného tvaru je presne v strede políčka
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; const mid = (s, a, b, w, st = '700') => { x.font = `${st} 100px ${FN}`; let m = x.measureText(s); const f = 100 * w / (m.actualBoundingBoxRight + m.actualBoundingBoxLeft); x.font = `${st} ${f}px ${FN}`; m = x.measureText(s); x.fillText(s, a + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, b + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
+    x.save(); x.translate(S * 6.5, S / 2); x.scale(1, 2.6); mid('Qapka', 0, 0, S * .92); x.restore();
+    // 7 a 8 obálka knihy (dve políčka vedľa seba), 9 chrbát
+    bookArt(x, S * 7, S, mid);
+    // 10 a 11 nápis na Petrovom tričku
+    x.fillStyle = '#fff'; mid('#MAKAMNASOBE', S * 11, S / 2, S * 1.86);
     const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -549,59 +640,108 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     const z = L, x = (() => { const v = [z[2], 0, -z[0]], l = Math.hypot(...v); return v.map(a => a / l); })(), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], R = 1.85 * Math.max(1, TA / 1.2), Z = 4;
     LP = new Float32Array([x[0] / R, y[0] / R, -z[0] / Z, 0, x[1] / R, y[1] / R, -z[1] / Z, 0, x[2] / R, y[2] / R, -z[2] / Z, 0, 0, 0, 0, 1]);
   }
-  // Štúdio PRD: tehlová stena, regály s kečupmi, neónová plechovka, tabuľa. Kreslí sa raz, keď sa štúdio prvý raz ukáže.
-  // Súradnice sú rovnaké ako v scéne: x od -4.2 do 4.2, y od podlahy (-1.05) po 1.95.
+  // Štúdio PRD: tehlová stena, hlboké regály s vecami, neónová plechovka QAPKA, tabuľa Gbely. Kreslí sa raz, keď sa štúdio prvý raz ukáže.
+  // Súradnice sú rovnaké ako v scéne: x od -4.2 do 4.2, y od podlahy (-1.05) po 2.55. Úbežník hĺbky je vo výške kamery (0, VY).
   function wall() {
-    const S = 320, c = document.createElement('canvas'), x = c.getContext('2d'), R = rng(77), X = v => (v + 4.2) * S, Y = v => (1.95 - v) * S; c.width = 8.4 * S; c.height = 3 * S;
-    const rect = (a, b, w, h, f) => { x.fillStyle = f; x.fillRect(X(a), Y(b + h), w * S, h * S); }, rr = (a, b, w, h, r, f) => { x.beginPath(); const l = X(a), t = Y(b + h), W = w * S, H = h * S; r = Math.min(r * S, W / 2, H / 2); x.moveTo(l + r, t); x.arcTo(l + W, t, l + W, t + H, r); x.arcTo(l + W, t + H, l, t + H, r); x.arcTo(l, t + H, l, t, r); x.arcTo(l, t, l + W, t, r); x.closePath(); if (f) { x.fillStyle = f; x.fill(); } };
-    const shade = (a, b, w, h, r) => { x.save(); x.shadowColor = 'rgba(0,0,0,.75)'; x.shadowBlur = .09 * S; x.shadowOffsetY = .05 * S; rr(a, b, w, h, r, '#120c0a'); x.restore(); };
+    const S = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) / 8.4, Math.min(innerWidth, innerHeight) < 600 ? 330 : 460) | 0, VY = 1.24, c = document.createElement('canvas'), x = c.getContext('2d'), R = rng(77), X = v => (v + 4.2) * S, Y = v => (2.55 - v) * S; c.width = 8.4 * S; c.height = 3.6 * S;
+    const rect = (a, b, w, h, f) => { x.fillStyle = f; x.fillRect(X(a), Y(b + h), w * S, h * S); };
+    const poly = (p, f) => { x.beginPath(); p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); x.closePath(); x.fillStyle = f; x.fill(); };
+    const lamp = (a, b, r, col, mode) => { const g = x.createRadialGradient(X(a), Y(b), 0, X(a), Y(b), r * S); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.globalCompositeOperation = mode; x.fillStyle = g; x.fillRect(X(a - r), Y(b + r), 2 * r * S, 2 * r * S); x.restore(); };
     // tehly
-    rect(-4.2, -1.05, 8.4, 3, '#3b2a24'); const bw = .285, bh = .1;
-    for (let r = 0; r < 30; r++) for (let i = -1; i < 31; i++) {
+    rect(-4.2, -1.05, 8.4, 3.6, '#3b2a24'); const bw = .285, bh = .1;
+    const rr = (a, b, w, h, r, f) => { x.beginPath(); x.roundRect(X(a), Y(b + h), w * S, h * S, Math.min(r, w / 2, h / 2) * S); if (f) { x.fillStyle = f; x.fill(); } };
+    for (let r = 0; r < 32; r++) for (let i = -1; i < 31; i++) {
       const a = -4.2 + i * bw + (r % 2) * bw / 2, b = -1.05 + r * bh, k = R(), l = 25 + 17 * R(), h = 13 + 9 * R();
       rr(a + .006, b + .006, bw - .013, bh - .013, .008, k > .93 ? `hsl(${h},28%,${l * .62}%)` : `hsl(${h},${38 + 14 * R()}%,${l}%)`);
       for (let j = 0; j < 5; j++) { x.fillStyle = R() > .5 ? 'rgba(255,214,170,.09)' : 'rgba(20,6,2,.16)'; x.fillRect(X(a + .015 + R() * (bw - .07)), Y(b + bh - .02 - R() * (bh - .045)), (.01 + R() * .05) * S, (.004 + R() * .014) * S); }
-      x.fillStyle = 'rgba(255,225,190,.13)'; x.fillRect(X(a + .01), Y(b + bh - .009), (bw - .022) * S, 1.6);
+      x.fillStyle = 'rgba(255,225,190,.13)'; x.fillRect(X(a + .01), Y(b + bh - .009), (bw - .022) * S, .004 * S);
     }
+    // nad tehlami hladká omietka
+    rect(-4.2, 2.12, 8.4, .43, '#8f8791'); rect(-4.2, 2.09, 8.4, .035, '#b9b0b6'); rect(-4.2, 2.055, 8.4, .035, 'rgba(0,0,0,.45)');
     // farebné svetlá: zľava fialové, sprava tyrkysové, v strede teplo od neónu
-    const lamp = (a, b, r, col, mode) => { const g = x.createRadialGradient(X(a), Y(b), 0, X(a), Y(b), r * S); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.globalCompositeOperation = mode; x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); x.restore(); };
     x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#8d8088'; x.fillRect(0, 0, c.width, c.height); x.restore();
-    lamp(-3.1, .4, 1.8, 'rgba(150,50,230,.55)', 'color-dodge'); lamp(-3.1, .4, 2.0, 'rgba(105,25,180,.50)', 'screen'); lamp(3.1, .3, 1.8, 'rgba(0,190,190,.60)', 'screen'); lamp(0, .35, 1.5, 'rgba(255,170,70,.62)', 'color-dodge'); lamp(0, .35, 1.1, 'rgba(255,150,60,.25)', 'screen');
-    // fľaše
-    const KECH = [['#b3170f', '#f4efe6'], ['#c4231a', '#1f5f35'], ['#d9a21b', '#2f6b3a'], ['#8f1a12', '#f4efe6'], ['#e8dfcf', '#3a6ea5'], ['#5a1b14', '#e9e2d6'], ['#c4231a', '#f4efe6'], ['#d8531f', '#1c1a1a']];
-    const bottle = (a, b, h, w, [col, cap]) => {
-      const g = x.createLinearGradient(X(a), 0, X(a + w), 0); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.28, 'rgba(255,255,255,.30)'); g.addColorStop(.42, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)');
-      const p = () => { rr(a, b, w, h * .66, .022); x.fill(); x.beginPath(); x.moveTo(X(a + w * .04), Y(b + h * .60)); x.lineTo(X(a + w * .30), Y(b + h * .80)); x.lineTo(X(a + w * .70), Y(b + h * .80)); x.lineTo(X(a + w * .96), Y(b + h * .60)); x.fill(); };
-      x.fillStyle = col; p(); rr(a + w * .08, b + h * .17, w * .84, h * .30, .01, '#f1e8d6'); rr(a + w * .2, b + h * .25, w * .6, h * .07, .004, col); rr(a + w * .28, b + h * .37, w * .44, h * .035, .002, '#3a2a22');
-      rr(a + w * .27, b + h * .78, w * .46, h * .2, .012, cap); x.fillStyle = g; p(); rr(a + w * .27, b + h * .78, w * .46, h * .2, .012, g);
+    lamp(-3.1, .8, 2.0, 'rgba(150,50,230,.55)', 'color-dodge'); lamp(-3.0, .9, 2.3, 'rgba(105,25,180,.50)', 'screen'); lamp(3.0, .8, 2.1, 'rgba(0,190,190,.60)', 'screen'); lamp(0, 1.15, 1.5, 'rgba(255,170,70,.62)', 'color-dodge'); lamp(0, 1.15, 1.1, 'rgba(255,150,60,.25)', 'screen');
+
+    /* veci na policiach: každá má výšku 1, stojí v bode 0 a y rastie nahor (záporné) */
+    const L = (a, b, f) => { const g = x.createLinearGradient(a, 0, b, 0); f.forEach(([o, k]) => g.addColorStop(o, k)); return g; };
+    const box = (l, t, w, h, r, f) => { x.beginPath(); x.roundRect(l, t, w, h, r); x.fillStyle = f; x.fill(); }, circ = (a, b, r, f) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fillStyle = f; x.fill(); }, path = (d, f) => { x.fillStyle = f; x.fill(new Path2D(d)); }, line = (d, w, f) => { x.lineWidth = w; x.strokeStyle = f; x.stroke(new Path2D(d)); };
+    const word = (t, a, b, s, f, w = 9) => { x.fillStyle = f; x.font = `700 ${s * 100}px ${FN}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.save(); x.translate(a, b); x.scale(.01, .01); x.fillText(t, 0, 0, w * 100); x.restore(); };
+    const gloss = (d, a, b) => { x.fillStyle = L(a, b, [[0, 'rgba(0,0,0,.50)'], [.20, 'rgba(255,255,255,.10)'], [.27, 'rgba(255,255,255,.55)'], [.36, 'rgba(255,255,255,.05)'], [.7, 'rgba(0,0,0,.08)'], [1, 'rgba(0,0,0,.52)']]); x.fill(new Path2D(d)); };
+    const TOM = (a, b, r) => { circ(a, b, r, '#d92b1c'); circ(a - r * .35, b - r * .35, r * .25, 'rgba(255,255,255,.6)'); path(`M${a} ${b - r * .6}l${r * .7} ${-r * .5}l${-r * .35} ${r * .05}l${-r * .3} ${-r * .5}l${-r * .3} ${r * .5}l${-r * .45} ${-r * .05}z`, '#3d8f3f'); };
+    const THING = {
+      kecup(col = '#c3200f', cap = '#f4efe6', t = 'KEČUP') { const d = 'M-.17 0Q-.2 0-.2-.03L-.2-.5C-.2-.62-.075-.66-.07-.79L.07-.79C.075-.66.2-.62.2-.5L.2-.03Q.2 0 .17 0z'; path(d, col); box(-.19, -.47, .38, .31, .02, '#f6eedc'); box(-.19, -.47, .38, .025, 0, cap === '#f4efe6' ? '#2f7a3c' : cap); box(-.19, -.185, .38, .025, 0, cap === '#f4efe6' ? '#2f7a3c' : cap); TOM(0, -.345, .068); word(t, 0, -.232, .078, '#7c140b', .34); gloss(d, -.2, .2); box(-.085, -.97, .17, .19, .02, cap); for (let i = 0; i < 6; i++) box(-.07 + i * .026, -.95, .008, .15, 0, 'rgba(0,0,0,.18)'); gloss('M-.085-.97h.17v.19h-.17z', -.085, .085); },
+      horcica() { THING.kecup('#e2a715', '#2f7a3c', 'HORČICA'); }, biely() { THING.kecup('#ece4d2', '#2d63a8', 'MAJKA'); }, bbq() { THING.kecup('#4a1a12', '#1b1817', 'BBQ'); }, chilli() { THING.kecup('#e0561a', '#1b1817', 'CHILLI'); },
+      striek(col = '#d0261a') { const d = 'M-.18 0Q-.22 0-.22-.05L-.22-.48Q-.22-.64-.08-.68L.08-.68Q.22-.64.22-.48L.22-.05Q.22 0 .18 0z'; path(d, col); for (const y of [-.12, -.55]) box(-.22, y, .44, .02, 0, 'rgba(0,0,0,.2)'); word(col === '#d0261a' ? 'K' : 'H', 0, -.33, .3, 'rgba(255,255,255,.92)'); gloss(d, -.22, .22); box(-.09, -.74, .18, .07, .015, '#efe7da'); path('M-.055-.74L-.018-1L.018-1L.055-.74z', '#efe7da'); path('M0-.74L.01-1L.018-1L.055-.74z', 'rgba(0,0,0,.2)'); },
+      striekZ() { THING.striek('#edb51c'); },
+      plech(a = '#f08a1d', b = '#6fb52a') { const d = 'M-.21-.04Q-.21 0-.16 0L.16 0Q.21 0 .21-.04L.23-.1L.23-.88L.19-.97L-.19-.97L-.23-.88L-.23-.1z', g = x.createLinearGradient(0, -1, 0, 0); g.addColorStop(0, a); g.addColorStop(1, b); path(d, g); x.save(); x.rotate(Math.PI / 2); word('Qapka', -.50, -.025, .27, '#161413', .68); x.restore(); gloss(d, -.23, .23); path('M-.19-.97L.19-.97L.23-.88L-.23-.88z', '#c9ccd0'); box(-.2, -1, .4, .035, .015, '#eef0f2'); path('M-.23-.1L.23-.1L.21-.04Q.21 0 .16 0L-.16 0Q-.21 0-.21-.04z', '#b5b9be'); },
+      plechM() { THING.plech('#3d4be0', '#a03cc4'); }, plechT() { THING.plech('#39c3cf', '#235fc4'); },
+      plaketa() { box(-.4, -1, .8, 1, .03, '#1a1512'); box(-.36, -.96, .72, .92, .015, '#3a2f28'); x.fillStyle = L(-.3, .3, [[0, '#8b5d12'], [.35, '#ffe9a3'], [.6, '#e2ab33'], [1, '#8f5f12']]); x.beginPath(); x.roundRect(-.29, -.86, .58, .42, .09); x.fill(); path('M-.075-.765L.12-.65L-.075-.535z', '#3a2708'); box(-.24, -.34, .48, .2, .01, '#d7b25a'); box(-.18, -.285, .36, .022, 0, '#5a4014'); box(-.12, -.225, .24, .022, 0, '#5a4014'); path('M-.36-.96L-.05-.96L-.36-.4z', 'rgba(255,255,255,.10)'); },
+      pohar() { line('M-.2-.88C-.45-.9-.42-.55-.12-.55M.2-.88C.45-.9.42-.55.12-.55', .045, '#c58f22'); const d = 'M-.24-1L.24-1C.24-.62.14-.46.045-.42L.045-.24L-.045-.24L-.045-.42C-.14-.46-.24-.62-.24-1z'; path(d, '#e9b63a'); gloss(d, -.24, .24); box(-.14, -.25, .28, .06, .02, '#e9b63a'); box(-.2, -.2, .4, .2, .02, '#2a1a12'); box(-.13, -.145, .26, .085, .008, '#d9b45a'); word('1.', 0, -.75, .2, '#7a5210'); },
+      sluchadla() { line('M-.3-.34C-.36-1.08.36-1.08.3-.34', .075, '#1f2124'); line('M-.26-.5C-.27-.95.27-.95.26-.5', .02, '#5c636b'); for (const s of [-1, 1]) { box(s * .3 - .11, -.5, .22, .44, .1, '#15171a'); box(s * .3 - (s > 0 ? .11 : -.03), -.46, .08, .36, .04, '#7350cc'); circ(s * .3 + s * .04, -.28, .045, '#aab3bb'); } box(-.05, -.12, .1, .12, .02, '#2b2e33'); },
+      kaktus() { const g = '#4c9a4f'; line('M-.27-.58L-.27-.5Q-.27-.42-.1-.42M.27-.72L.27-.62Q.27-.54.1-.54', .12, g); x.lineCap = 'round'; line('M0-.38L0-.88', .24, g); for (const d of [-.07, 0, .07]) line(`M${d}-.4L${d}-.92`, .012, '#2c6b36'); x.lineCap = 'butt'; circ(0, -1, .05, '#f07fa6'); path('M-.24-.38L.24-.38L.18 0L-.18 0z', '#b5613a'); box(-.27, -.42, .54, .09, .015, '#cc7348'); path('M.1-.33L.235-.33L.18 0L.08 0z', 'rgba(0,0,0,.22)'); },
+      knihy() { let l = -.55; for (const [w, h, f, t] of [[.17, .92, '#c2391f', 'HLÁŠKY'], [.13, .8, '#e9dfc9', ''], [.2, 1, '#1f5c66', 'KEČUP'], [.12, .74, '#f2be2e', ''], [.16, .88, '#46307f', 'GBELY'], [.15, .8, '#2f6d3f', '']]) { box(l, -h, w, h, .012, f); box(l, -h + .09, w, .02, 0, 'rgba(255,255,255,.45)'); box(l, -.13, w, .02, 0, 'rgba(255,255,255,.45)'); if (t) { x.save(); x.translate(l + w / 2 + .008, -h / 2); x.rotate(-Math.PI / 2); word(t, 0, 0, .115, 'rgba(255,255,255,.92)', h * .68); x.restore(); } box(l + w - .02, -h, .02, h, 0, 'rgba(0,0,0,.28)'); l += w + .006; } },
+      kacka() { path('M-.42-.38C-.5-.02-.25 0 .05 0C.42 0 .5-.2 .42-.42C.36-.36.25-.38.18-.42L-.2-.42C-.3-.42-.36-.46-.42-.38z', '#f5c518'); circ(-.14, -.66, .27, '#f5c518'); path('M-.36-.68L-.62-.6L-.36-.5z', '#e8682a'); circ(-.23, -.74, .042, '#1d1d1b'); circ(-.245, -.755, .014, '#fff'); path('M.02-.3C.15-.36.3-.32.33-.22C.25-.08.08-.1.02-.3z', '#dca90c'); circ(-.05, -.82, .06, 'rgba(255,255,255,.45)'); },
+      radio() { box(-.7, -.78, 1.4, .78, .07, '#c94a2c'); box(-.64, -.72, 1.28, .66, .04, '#2a2320'); for (const s of [-1, 1]) { circ(s * .4, -.36, .22, '#111'); circ(s * .4, -.36, .19, '#3d3936'); circ(s * .4, -.36, .08, '#8b8580'); } box(-.13, -.64, .26, .2, .02, '#f2dca5'); line('M.03-.62L.03-.46', .012, '#c2391f'); for (let i = 0; i < 3; i++) circ(-.08 + i * .08, -.3, .03, '#d8d0c4'); line('M-.5-.78L-.5-.95L.5-.95L.5-.78', .05, '#8f9499'); },
+      ovladac() { path('M-.45-.62C-.2-.72.2-.72.45-.62C.6-.5.66-.1.55-.02C.42.05.3-.2.22-.24L-.22-.24C-.3-.2-.42.05-.55-.02C-.66-.1-.6-.5-.45-.62z', '#e9e9ec'); box(-.42, -.5, .2, .06, .01, '#26282c'); box(-.35, -.57, .06, .2, .01, '#26282c'); for (const [a, b, f] of [[.32, -.57, '#f2be2e'], [.32, -.37, '#187a48'], [.22, -.47, '#2e5fd6'], [.42, -.47, '#c2391f']]) circ(a, b, .045, f); for (const s of [-1, 1]) circ(s * .14, -.35, .075, '#3a3d42'); },
+      domcek() { box(-.36, -.62, .72, .62, .01, '#c4935b'); for (let i = 1; i < 5; i++) box(-.36, -.62 + i * .125, .72, .012, 0, 'rgba(70,35,10,.45)'); path('M-.5-.58L0-1.02L.5-.58L.42-.52L0-.88L-.42-.52z', '#7d4326'); circ(0, -.36, .13, '#24140c'); box(-.02, -.18, .04, .1, .01, '#7d4326'); },
+      ziarovka() { box(-.16, -.16, .32, .16, .02, '#6d4327'); box(-.075, -.3, .15, .15, .015, '#a9a49b'); const g = x.createRadialGradient(0, -.64, .02, 0, -.64, .33); g.addColorStop(0, '#fffbe8'); g.addColorStop(.5, '#ffd27a'); g.addColorStop(1, 'rgba(255,160,50,.55)'); path('M-.075-.3C-.09-.44-.29-.46-.29-.7A.29.29 0 0 1 .29-.7C.29-.46.09-.44.075-.3z', g); line('M-.06-.32L-.09-.62L-.03-.7L.03-.62L.09-.7L.06-.32', .018, '#fff'); },
+      auto() { path('M-.7-.16L-.7-.36Q-.68-.44-.5-.46L-.32-.7Q-.28-.76-.18-.76L.16-.76Q.24-.76.3-.7L.46-.48Q.7-.46.72-.32L.72-.16z', '#2e5fd6'); path('M-.4-.46L-.26-.66L-.03-.66L-.03-.46zM.03-.46L.03-.66L.18-.66L.34-.46z', '#bfe1ee'); for (const s of [-.4, .42]) { circ(s, -.15, .15, '#161616'); circ(s, -.15, .075, '#c9ccd0'); } circ(.67, -.34, .04, '#ffeaa0'); box(-.7, -.27, 1.42, .03, 0, 'rgba(255,255,255,.35)'); },
+      kocka() { path('M-.42-.72L0-.95L.42-.72L0-.5z', '#2e5fd6'); path('M-.42-.72L0-.5L0 0L-.42-.24z', '#c2391f'); path('M.42-.72L0-.5L0 0L.42-.24z', '#187a48'); line('M-.42-.72L0-.5L.42-.72M0-.5L0 0', .025, '#efe6d4'); word('✦', -.21, -.36, .26, '#fff'); word('~', .21, -.38, .4, '#fff'); word('◎', 0, -.725, .2, '#fff'); },
     };
-    const row = (a, e, b, big = 1) => { for (let q = a + .02; q < e - .1;) { const w = (.075 + R() * .035) * big, h = (.22 + R() * .11) * big; if (R() > .12) bottle(q, b, h, w, KECH[R() * KECH.length | 0]); q += w + .008 + R() * .035; } };
-    const board = (a, b, w, d = .035) => { x.save(); x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = .07 * S; x.shadowOffsetY = .06 * S; rect(a, b, w, d, '#3a261c'); x.restore(); rect(a, b + d - .008, w, .008, '#7b563d'); };
+    const WD = {knihy: 1.0, kacka: 1.05, radio: 1.44, ovladac: 1.2, auto: 1.46, domcek: 1.0, plaketa: .84, sluchadla: .86, pohar: .8, kaktus: .72, kocka: .9, ziarovka: .62, kecup: .42, horcica: .42, biely: .42, bbq: .42, chilli: .42, striek: .46, striekZ: .46, plech: .48, plechM: .48, plechT: .48};
+    const thing = (n, a, b, h) => {
+      x.save(); x.translate(X(a), Y(b)); // tieň na polici a na zadnej stene
+      x.save(); x.scale(1, .16); const w = WD[n] * h * S, g = x.createRadialGradient(0, 0, 0, 0, 0, w * .72); g.addColorStop(0, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-w, -w, 2 * w, 2 * w); x.restore();
+      x.scale(h * S, h * S); THING[n](); x.restore();
+    };
+    // hlboký regál: predok v rovine steny, zadná doska a police sa zbiehajú k úbežníku
+    const DP = .90, back = ([a, b]) => [a * DP, VY + (b - VY) * DP];
+    const shelf = (l, r, lo, hi, levels, rows, wood) => {
+      x.save(); x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = .12 * S; x.shadowOffsetY = .05 * S; rect(l - .05, lo, r - l + .1, hi - lo + .05, wood[0]); x.restore();
+      const ys = [lo, ...levels, hi]; x.save(); x.beginPath(); x.rect(X(l), Y(hi), (r - l) * S, (hi - lo) * S); x.clip();
+      const A = back([l, lo]), B = back([r, hi]); rect(l, lo, r - l, hi - lo, '#120c0a');
+      for (let i = 0; i < ys.length - 1; i++) { const b0 = back([0, ys[i]])[1], b1 = back([0, ys[i + 1]])[1], g = x.createLinearGradient(0, Y(b1), 0, Y(b0)); g.addColorStop(0, 'rgba(255,196,120,.75)'); g.addColorStop(.35, 'rgba(214,128,62,.42)'); g.addColorStop(1, 'rgba(90,48,26,.55)'); rect(A[0], b0, B[0] - A[0], b1 - b0, '#2a1a13'); x.fillStyle = g; x.fillRect(X(A[0]), Y(b1), (B[0] - A[0]) * S, (b1 - b0) * S); for (let q = A[0] + .16; q < B[0]; q += .16) rect(q, b0, .006, b1 - b0, 'rgba(0,0,0,.25)'); }
+      for (const [e, s] of [[l, A[0]], [r, B[0]]]) poly([[e, lo], back([e, lo]), back([e, hi]), [e, hi]], s === A[0] ? wood[2] : wood[1]);
+      for (const b of ys) if (b < VY) poly([[l, b], [r, b], back([r, b]), back([l, b])], wood[2]); else poly([[l, b], [r, b], back([r, b]), back([l, b])], '#1c120d');
+      rows.forEach((row, i) => { const b = ys[i], sum = row.reduce((q, [n, h]) => q + WD[n] * h, 0), gap = (r - l - .06 - sum) / row.length; let q = l + .03 + gap / 2; for (const [n, h] of row) { const w = WD[n] * h; thing(n, q + w / 2, b + (b < VY ? .012 : 0), h); q += w + gap; } });
+      x.restore();
+      for (const b of [...levels, lo, hi]) { rect(l - .05, b - .05, r - l + .1, .055, wood[1]); rect(l - .05, b - .005, r - l + .1, .012, wood[3]); rect(l - .05, b - .062, r - l + .1, .014, 'rgba(0,0,0,.45)'); }
+      for (const e of [l - .055, r]) { rect(e, lo, .055, hi - lo + .02, wood[1]); rect(e, lo, .010, hi - lo + .02, wood[3]); }
+    };
+    shelf(-2.62, -.70, -1.05, 1.86, [-.42, .16, .74, 1.32], [
+      [['kecup', .46], ['kecup', .46], ['knihy', .4], ['horcica', .45], ['bbq', .45]],
+      [['plechM', .4], ['plech', .4], ['radio', .4], ['striek', .4], ['kecup', .46]],
+      [['auto', .30], ['striek', .42], ['striekZ', .42], ['kecup', .48], ['kecup', .47], ['horcica', .47], ['biely', .46]],
+      [['biely', .46], ['knihy', .43], ['kecup', .49], ['pohar', .46], ['plech', .42], ['plechT', .42], ['kaktus', .44]],
+      [['kecup', .46], ['plaketa', .44], ['bbq', .45], ['kecup', .46], ['sluchadla', .40], ['chilli', .46]]], ['#17100d', '#3a261b', '#4a3122', '#8a6143']);
+    shelf(.70, 2.62, -1.05, 1.03, [-.42, .10, .60], [
+      [['kecup', .46], ['radio', .4], ['kecup', .46], ['bbq', .45], ['kecup', .46]],
+      [['striek', .4], ['kecup', .42], ['chilli', .42], ['ovladac', .3], ['plechT', .38], ['kecup', .42]],
+      [['kecup', .41], ['striek', .38], ['horcica', .41], ['kocka', .33], ['chilli', .41], ['kecup', .41], ['ziarovka', .38], ['biely', .41]],
+      [['kacka', .29], ['plech', .36], ['plechM', .36], ['domcek', .36], ['kecup', .37], ['sluchadla', .33], ['kecup', .37]]], ['#17100d', '#332218', '#452e21', '#80593d']);
     // zelené závesy
-    const vine = (a, b, len, n, w) => { for (let i = 0; i < n; i++) { const q = i / n, xx = a + (R() - .5) * w * (1.1 - q * .5), yy = b - q * len + (R() - .5) * .05; x.save(); x.translate(X(xx), Y(yy)); x.rotate((R() - .5) * 2.4 + 1.5); x.fillStyle = `hsl(${105 + R() * 35},${30 + R() * 22}%,${13 + R() * 22}%)`; x.beginPath(); x.ellipse(0, 0, (.030 + R() * .022) * S, .013 * S, 0, 0, 7); x.fill(); x.restore(); } };
-    // ľavý regál: tmavá skriňa s policami
-    shade(-2.45, -1.05, 1.72, 2.65, .01); rect(-2.45, -1.05, 1.72, 2.65, '#17110f'); for (const b of [-.42, .20, .82]) { x.save(); const g = x.createLinearGradient(0, Y(b + .58), 0, Y(b)); g.addColorStop(0, 'rgba(255,190,120,.10)'); g.addColorStop(1, 'rgba(255,170,90,.26)'); x.fillStyle = g; x.fillRect(X(-2.40), Y(b + .58), 1.62 * S, .58 * S); x.restore(); row(-2.36, -.82, b + .03, 1.25); rect(-2.45, b, 1.72, .035, '#33231b'); rect(-2.45, b + .027, 1.72, .008, '#6e4c37'); }
-    row(-2.36, -.82, -1.0, 1.3); rect(-2.47, -1.05, .05, 2.67, '#2b1d17'); rect(-.77, -1.05, .05, 2.67, '#2b1d17'); rect(-1.62, -1.05, .035, 2.62, '#241812'); rect(-2.47, 1.57, 1.75, .05, '#3a271d');
-    vine(-2.3, 1.7, .75, 90, .22); vine(-.74, 1.75, 1.35, 150, .2);
-    // pravé police
-    for (const [a, b, w] of [[.74, .32, 1.70], [.74, -.20, 1.70], [.74, -.72, 1.70]]) { row(a + .03, a + w, b + .035, 1.2); board(a, b, w); }
-    for (const a of [.78, 2.36]) rect(a, -1.05, .035, 1.62, '#181211');
-    // domček a kniha
-    rr(1.60, .355, .20, .15, .005, '#b98a55'); x.fillStyle = '#7a4a28'; x.beginPath(); x.moveTo(X(1.57), Y(.50)); x.lineTo(X(1.70), Y(.61)); x.lineTo(X(1.83), Y(.50)); x.fill(); rr(1.67, .355, .06, .08, .03, '#2a1a10'); rr(1.12, .355, .19, .24, .006, '#e3b62c'); rr(1.15, .41, .13, .09, .004, '#7a1f16');
-    vine(.72, 1.75, 1.0, 110, .17); vine(2.5, 1.3, 1.5, 90, .16);
-    // koniec nudy
-    x.save(); x.translate(X(1.62), Y(.88)); x.rotate(.07); x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = .08 * S; x.shadowOffsetY = .04 * S; const w = 1.16 * S, h = .40 * S, box = (i, r, f) => { x.fillStyle = f; x.beginPath(); const l = -w / 2 + i, t = -h / 2 + i, W = w - 2 * i, H = h - 2 * i; x.moveTo(l + r, t); x.arcTo(l + W, t, l + W, t + H, r); x.arcTo(l + W, t + H, l, t + H, r); x.arcTo(l, t + H, l, t, r); x.arcTo(l, t, l + W, t, r); x.fill(); };
-    box(0, 26, '#f3f1ec'); x.shadowColor = 'transparent'; box(7, 21, '#17181a'); box(15, 16, '#f3f1ec'); x.fillStyle = '#17181a'; x.font = `700 ${.27 * S}px "Familjen Grotesk",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('NUDA', 0, .012 * S); x.strokeStyle = '#cf2318'; x.lineWidth = .055 * S; x.beginPath(); x.moveTo(-w / 2 + 24, h / 2 - 24); x.lineTo(w / 2 - 24, -h / 2 + 24); x.stroke(); x.restore();
+    const vine = (a, b, len, n, w) => { line2(a, b, len); for (let i = 0; i < n; i++) { const q = i / n, xx = a + (R() - .5) * w * (1.1 - q * .5), yy = b - q * len + (R() - .5) * .05; x.save(); x.translate(X(xx), Y(yy)); x.rotate((R() - .5) * 2.4 + 1.5); const z = (.036 + R() * .024) * S, H = 105 + R() * 35, l = 15 + R() * 24; x.fillStyle = `hsl(${H},${32 + R() * 22}%,${l}%)`; x.beginPath(); x.moveTo(-z, 0); x.quadraticCurveTo(0, -z * .75, z, 0); x.quadraticCurveTo(0, z * .75, -z, 0); x.fill(); x.strokeStyle = `hsl(${H},30%,${l + 14}%)`; x.lineWidth = .003 * S; x.beginPath(); x.moveTo(-z, 0); x.lineTo(z, 0); x.stroke(); x.restore(); } };
+    const line2 = (a, b, len) => rect(a - .004, b - len, .008, len, '#23351f');
+    vine(-2.45, 2.0, .8, 90, .22); vine(-.64, 2.05, 1.1, 130, .20); vine(-1.7, 1.98, .26, 34, .3); vine(.62, 1.2, 1.0, 110, .18); vine(2.6, 1.7, 1.7, 130, .2);
+    // koniec Gbelov: dopravná tabuľa na dvoch skrutkách
+    const up = innerHeight > innerWidth, sz = up ? .86 : 1.06; // na výšku je zo steny vidno menej, tabuľa je menšia a bližšie k stredu
+    x.save(); x.translate(X(up ? .93 : 1.24), Y(1.40)); x.rotate(.035); const w = sz * S, h = sz * .387 * S, plate = (i, r, f) => { x.beginPath(); x.roundRect(-w / 2 + i * S, -h / 2 + i * S, w - 2 * i * S, h - 2 * i * S, r * S); x.fillStyle = f; x.fill(); };
+    x.shadowColor = 'rgba(0,0,0,.75)'; x.shadowBlur = .10 * S; x.shadowOffsetY = .05 * S; x.shadowOffsetX = .02 * S; plate(0, .07, '#c9c6bf'); x.shadowColor = 'transparent'; plate(.006, .065, '#f6f4ef'); plate(.024, .05, '#17181a'); plate(.042, .036, '#f6f4ef');
+    x.fillStyle = '#17181a'; x.font = `700 ${.255 * sz * S}px ${FN}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; { const m = x.measureText('Gbely'); x.fillText('Gbely', 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); }
+    x.strokeStyle = '#cf2318'; x.lineWidth = .045 * S; x.beginPath(); x.moveTo(-w / 2 + .06 * S, h / 2 - .06 * S); x.lineTo(w / 2 - .06 * S, -h / 2 + .06 * S); x.stroke();
+    for (const s of [-1, 1]) { x.beginPath(); x.arc(s * .38 * sz * S, -.155 * sz * S, .012 * S, 0, 7); x.fillStyle = '#8b8d90'; x.fill(); } x.restore();
     // modrý plagát
-    x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 20; rr(2.78, .20, .56, .74, .01, '#173a86'); x.restore(); x.fillStyle = '#dfe9ff'; x.font = `700 ${.20 * S}px "Familjen Grotesk",sans-serif`; x.textAlign = 'center'; x.fillText('ALE', X(3.06), Y(.62)); x.fillText('ČO?', X(3.06), Y(.40));
+    x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 20; rr(2.86, .72, .62, .84, .01, '#173a86'); x.restore(); x.fillStyle = '#dfe9ff'; x.font = `700 ${.22 * S}px ${FN}`; x.textAlign = 'center'; x.fillText('ALE', X(3.17), Y(1.18)); x.fillText('ČO?', X(3.17), Y(.94));
     // veľká rastlina vpravo
-    for (let i = 0; i < 260; i++) { const a = R() * Math.PI, r = Math.sqrt(R()) * .85, xx = 3.15 + Math.cos(a) * r * .8, yy = -.75 + Math.sin(a) * r * 1.55; x.save(); x.translate(X(xx), Y(yy)); x.rotate(-a + (R() - .5)); x.fillStyle = `hsl(${150 + R() * 28},${34 + R() * 22}%,${7 + R() * 19}%)`; x.beginPath(); x.ellipse(0, 0, (.07 + R() * .05) * S, (.022 + R() * .014) * S, 0, 0, 7); x.fill(); x.restore(); }
-    // neónová plechovka
-    const can = () => { x.beginPath(); const p = [[-.30, 1.02], [.30, 1.02], [.42, .89], [.42, -.62], [.31, -.75], [-.31, -.75], [-.42, -.62], [-.42, .89]]; p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); x.closePath(); x.moveTo(X(-.42), Y(.89)); x.lineTo(X(.42), Y(.89)); x.moveTo(X(-.42), Y(-.62)); x.lineTo(X(.42), Y(-.62)); };
+    for (let i = 0; i < 260; i++) { const a = R() * Math.PI, r = Math.sqrt(R()) * .85, xx = 3.25 + Math.cos(a) * r * .8, yy = -.75 + Math.sin(a) * r * 1.55; x.save(); x.translate(X(xx), Y(yy)); x.rotate(-a + (R() - .5)); x.fillStyle = `hsl(${150 + R() * 28},${34 + R() * 22}%,${7 + R() * 19}%)`; x.beginPath(); x.ellipse(0, 0, (.07 + R() * .05) * S, (.022 + R() * .014) * S, 0, 0, 7); x.fill(); x.restore(); }
+    // neónová plechovka: nápis je presne v strede tela plechovky
+    const T0 = 1.70, B0 = .60, W0 = .37, can = () => { x.beginPath(); const p = [[-.27, T0], [.27, T0], [W0, T0 - .11], [W0, B0 + .11], [.27, B0], [-.27, B0], [-W0, B0 + .11], [-W0, T0 - .11]]; p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); x.closePath(); x.moveTo(X(-W0), Y(T0 - .11)); x.lineTo(X(W0), Y(T0 - .11)); x.moveTo(X(-W0), Y(B0 + .11)); x.lineTo(X(W0), Y(B0 + .11)); };
     x.save(); x.lineJoin = x.lineCap = 'round';
-    const glow = f => { for (const [lw, blur, col, sh] of [[.05, .30, '#ff9d3c', '#ff8a1e'], [.036, .12, '#ffd9a0', '#ffb45a'], [.022, .03, '#fffdf4', '#ffe9c4']]) { x.lineWidth = lw * S; x.strokeStyle = col; x.shadowColor = sh; x.shadowBlur = blur * S; f(); } };
-    glow(() => { can(); x.stroke(); }); x.translate(X(0), Y(.34)); x.rotate(Math.PI / 2); x.font = `700 ${.54 * S}px "Familjen Grotesk",sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; glow(() => x.strokeText('PRD', 0, .03 * S)); x.restore();
-    lamp(-2.7, .4, 1.4, 'rgba(120,30,200,.22)', 'screen'); lamp(3.0, -.1, 1.4, 'rgba(0,150,140,.16)', 'screen');
+    const glow = (z, f) => { for (const [lw, blur, col, sh] of [[.05, .30, '#ff9d3c', '#ff8a1e'], [.036, .12, '#ffd9a0', '#ffb45a'], [.020, .03, '#fffdf4', '#ffe9c4']]) { x.lineWidth = lw * z * S; x.strokeStyle = col; x.shadowColor = sh; x.shadowBlur = blur * S; f(); } };
+    glow(1, () => { can(); x.stroke(); }); x.translate(X(0), Y((T0 + B0) / 2)); x.rotate(Math.PI / 2); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; let fs = .4 * S; x.font = `700 ${fs}px ${FN}`; fs *= .76 * S / x.measureText('QAPKA').width; x.font = `700 ${fs}px ${FN}`;
+    // písmená vyplnia plechovku, stred je počítaný z ich kresby (chvostík Q sa ráta napoly)
+    const mt = x.measureText('QAPKA'), cap = x.measureText('APK'), hi = 1.42, mx = (mt.actualBoundingBoxLeft - mt.actualBoundingBoxRight) / 2, my = (cap.actualBoundingBoxAscent - mt.actualBoundingBoxDescent / 2) / 2; x.scale(1, hi); glow(.62, () => x.strokeText('QAPKA', mx, my)); x.restore();
+    lamp(-2.7, .9, 1.6, 'rgba(120,30,200,.20)', 'screen'); lamp(2.9, .5, 1.5, 'rgba(0,150,140,.16)', 'screen');
     const T = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, T); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     return T;
@@ -650,8 +790,9 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
   /* ---------- postavičky: kockáči ---------- */
   // [pleť, vlasy, účes 0 bez 1 krátke 2 vlna 3 mikádo 4 kučery 5 drdol 6 dlhé, 1 fúzy / 2 brada, okuliare, vzor tela]
   const TOYS = [[0, 'b', 2, 0, 0, 1], [1, 'k', 3, 0, 0, 0], [3, 'k', 4, 0, 0, 3], [4, 'o', 5, 0, 1, 2], [2, 'k', 1, 2, 1, 4], [0, 'y', 6, 0, 0, 3], [1, 'b', 4, 0, 1, 1], [5, 'k', 0, 2, 0, 4], [4, 'g', 1, 1, 0, 4], [2, 'b', 5, 0, 0, 0], [5, 'k', 2, 0, 1, 2], [0, 'o', 1, 2, 0, 0], [2, 'k', 2, 1, 0, 1], [4, 'g', 0, 1, 1, 3], [3, 'k', 6, 0, 0, 2]];
+  const LOOK = i => TOYS[i % TOYS.length];
   const HR = .135; // polovica šírky hlavy
-  const rbx = (x, y, z, a, b, c, r) => { x = Math.abs(x) - a + r; y = Math.abs(y) - b + r; z = Math.abs(z) - c + r; return Math.hypot(Math.max(x, 0), Math.max(y, 0), Math.max(z, 0)) + Math.min(Math.max(x, y, z), 0) - r; };
+  const rbx = (x, y, z, a, b, c, r) => { x = Math.abs(x) - a + r; y = Math.abs(y) - b + r; z = Math.abs(z) - c + r; return hy3(Math.max(x, 0), Math.max(y, 0), Math.max(z, 0)) + Math.min(Math.max(x, y, z), 0) - r; };
   const armT = (x, y, z) => { const a = Math.abs(x), u = cpT(a, y, z, .118, -.075, 0, .180, -.185, .075), v = cpT(a, y, z, .180, -.185, .075, .118, -.200, .195); return {t: v > 0 ? .5 + .5 * v : .5 * u, d: smn(cpl(a, y, z, .118, -.075, 0, .180, -.185, .075, .041, .037), cpl(a, y, z, .180, -.185, .075, .118, -.200, .195, .037, .036), .03)}; };
   const palm = (x, y, z) => { const a = Math.abs(x); return smn(rbx(a - .115, y + .2065, z - .238, .040, .038, .050, .026), cpl(a, y, z, .090, -.205, .225, .070, -.200, .252, .017, .016), .010); };
   function toyHair(h) {
@@ -659,22 +800,166 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     return [null, (x, y, z) => smn(cap(x, y, z, .017, .072, .020, -.075), rbx(x + .02, y - .083, z - .115, .098, .022, .032, .018), .012),
       (x, y, z) => smn(cap(x, y, z, .015, .086, .025, -.075), rbx(x, y - .150, z - .055 - .12 * (y - .15), .112, .040, .078, .030), .016),
       (x, y, z) => open(rbx(x, y - .010, z + .010, .160, .152, .146, .062), x, y, z, .112),
-      (x, y, z) => { let d = rbx(x, y - .055, z + .018, .150, .115, .125, .07); for (const c of CURL) d = smn(d, Math.hypot(x - c[0] * .158, y - .035 - c[1] * .140, z + .018 - c[2] * .150) - .046, .014); return open(d, x, y, z, .118); },
+      (x, y, z) => { let d = rbx(x, y - .055, z + .018, .150, .115, .125, .07); for (const c of CURL) d = smn(d, hy3(x - c[0] * .158, y - .035 - c[1] * .140, z + .018 - c[2] * .150) - .046, .014); return open(d, x, y, z, .118); },
       (x, y, z) => Math.min(cap(x, y, z, .015, .080, .020, -.080), rbx(x, y - .188, z + .025, .056, .046, .056, .028)),
       (x, y, z) => Math.min(cap(x, y, z, .015, .080, .010, -.080), rbx(Math.abs(x) - .186, y + .030, z + .030, .038, .088, .044, .030), rbx(Math.abs(x) - .160, y - .042, z + .030, .022, .018, .024, .010))][h];
   }
-  const toyBody = (x, y, z) => { const w = mix(.146, .112, clamp((y + .50) / .50, 0, 1)); return smn(rbx(x, y + .245, z, w, .265, .096, .045) * .96, smx(Math.hypot(x, z) - .052, Math.abs(y - .030) - .03, .008), .008); };
+  const toyBody = (x, y, z) => { const w = mix(.146, .112, clamp((y + .50) / .50, 0, 1)); return smn(rbx(x, y + .245, z, w, .265, .096, .045) * .96, smx(hy2(x, z) - .052, Math.abs(y - .030) - .03, .008), .008); };
   const toyHead = (x, y, z) => rbx(x, y, z, .135, .128, .125, .056);
   // kľúč = podrobnosť / časť: B telo, A ruky, H hlava a R vlasy s číslom účesu
   function carve(key) {
-    const [lod, k] = key.split('/'), q = +lod, hr = toyHair(+k[1] || 0), arms = (x, y, z) => Math.min(armT(x, y, z).d, palm(x, y, z));
+    const [lod, k] = key.split('/'), q = +lod; if ('FVYCGDONL'.includes(k[0])) return carveMan(k[0], +k[1], q);
+    const hr = toyHair(+k[1] || 0), arms = (x, y, z) => Math.min(armT(x, y, z).d, palm(x, y, z));
     if (k[0] === 'B') return sculpt(toyBody, [-.20, -.56, -.20], [.20, .10, .20], .0125, (x, y, z) => Math.min(toyBody(x, y, z), armT(x, y, z).d + .012), 0, q);
     if (k[0] === 'H') return sculpt(toyHead, [-.18, -.18, -.18], [.18, .18, .18], .0105, (x, y, z) => Math.min(toyHead(x, y, z), hr ? hr(x, y, z) + .004 : 9, y + HR + .012), 0, q);
     if (k[0] === 'A') return sculpt(arms, [-.26, -.27, -.07], [.26, -.02, .31], .0085, arms, (x, y, z) => { const a = armT(x, y, z), hd = palm(x, y, z) < a.d + .001; return [hd ? 1 : sst(.02, 1, a.t), hd ? 1 : .5]; }, q);
     return sculpt(hr, [-.25, -.18, -.23], [.25, .27, .22], .0095, (x, y, z) => Math.min(hr(x, y, z), toyHead(x, y, z) + .006), 0, q);
   }
+  function chair(p, {t, s, b, bq, W, out}, yb, leg, seat = CREAM) {
+    const sy = yb - .53 * s, wood = lin('#7A5230'); put(G.rod, trs([b[0], sy - .035, b[2]], I4, [.185 * s, .035, .185 * s]), seat, {g: .3}); put(G.rod, trs([b[0], sy - .068, b[2]], I4, [.193 * s, .030, .193 * s]), wood, {g: .4});
+    if (p.p3[2] > -.45) {
+      for (let j = 0; j < 4; j++) { const a = out + .785 + j * 1.5708; limb([b[0] + Math.sin(a) * .13 * s, sy - .06, b[2] + Math.cos(a) * .13 * s], [b[0] + Math.sin(a) * .20 * s, FLOOR + b[1], b[2] + Math.cos(a) * .20 * s], .017, wood, {g: .01}); }
+      for (const x of [-1, 1]) { const sg = still ? 0 : .03 * Math.sin(t * 2.6 + p.ph + x * 1.5), kn = W(x * .085 * s, sy + .045 * s, .24 * s), ft = W(x * .09 * s, sy - .13 * s, (.27 + sg) * s); limb(W(x * .075 * s, sy + .05 * s, .03), kn, .052 * s, leg, {g: .5}); limb(kn, ft, .050 * s, leg, {g: .5}); put(G.ball, trs([ft[0], ft[1] - .01 * s, ft[2]], bq, [.058 * s, .044 * s, .078 * s]), CREAM, {g: .4}); }
+    }
+  }
+  /* ---------- Postavy PRD módu: vymodelovaní ľudia podľa chalanov z relácie ---------- */
+  // V hre majú čísla od TOYS.length. Oblečenie (wear, tee = tričko pod bundou) majú ako v relácii, farbu hráča má sedák stoličky.
+  // skin/hair/bd/eye = pleť, vlasy, brada, oči; R = veľkosť hlavy; grin = základný úsmev; fr = základ mračenia obočia
+  // face: šírka a výška čeľuste, šírka brady, líca, mierka nosa, dĺžka nosa, šírka lebky, krk
+  const STARS = [
+    {n: 'Duklock', skin: '#F3C9B2', hair: '#2B1C15', bd: '#8A431F', eye: '#5F7480', R: .166, grin: .26, wear: '#141519', face: [.700, .62, .25, .24, 1.10, 0, .840, .53]},
+    {n: 'PPPíter', skin: '#DFA67F', hair: '#17110E', eye: '#8B9F9C', R: .170, grin: .0, wear: '#ECE9E3', fx: .84, face: [.560, .53, .225, .140, 1.00, -.015, .730, .400]},
+    {n: 'Roman Drevo', skin: '#ECBC9E', hair: '#2E1D14', bd: '#3B2618', eye: '#6B4A30', R: .164, grin: .34, wear: '#8C5A24', tee: '#25272C', face: [.700, .62, .24, .25, 1.06, -.01, .840, .53]}];
+  const ell = (x, y, z, a, b, c, p, q, r) => { x -= a; y -= b; z -= c; const m = Math.sqrt(x * x / (p * p) + y * y / (q * q) + z * z / (r * r)), n = Math.sqrt(x * x / (p * p * p * p) + y * y / (q * q * q * q) + z * z / (r * r * r * r)); return n < 1e-6 ? -Math.min(p, q, r) : m * (m - 1) / n; };
+  function manFace(g) {
+    const [J, jh, ch, ck, ns, nl, cw, nw] = STARS[g].face, mw = g ? .19 : .14;
+    return (x, y, z) => {
+      const a = Math.abs(x); let d = ell(x, y, z, 0, .24, -.10, cw, .80, .90);
+      d = smn(d, ell(x, y, z, 0, -.28, .12, J, jh, .63), .32); // čeľusť
+      d = smn(d, ell(x, y, z, 0, -.77 + (g === 1 ? .10 : 0), .45, ch, .15, .18), .24); // brada
+      if (g === 1) d = smn(d, cpl(a, y, z, .470, -.36, .04, .19, -.69, .42, .060, .065), .26); // mäkká sánka
+      d = smn(d, g === 1 ? ell(a, y, z, .43, -.10, .42, ck, .11, .20) : ell(a, y, z, .39, -.23, .50, ck, .19, .21), g === 1 ? .20 : .26); // líca, Peter má len vysoké lícne kosti
+      d = smn(d, cpl(a, y, z, .06, .235, .74, .44, .22, .60, .078, .05), .18); // nadočnicový oblúk
+      d = smx(d, -ell(a, y, z, .30, .04, .935, .17, .12, .15), .14); // očné jamky
+      d = smn(d, ell(a, y, z, .30, .035, .640, .150, .115, .135), .035); // očné gule
+      d = smn(d, cpl(x, y, z, 0, .14, .75, 0, -.150 + nl, .905, .056, .100 * ns), .14); // nos
+      d = smn(d, ell(a, y, z, .084 * ns, -.185 + nl, .855, .066 * ns, .056, .076), .045); d = smx(d, -ell(a, y, z, .058 * ns, -.236 + nl, .900, .030, .026, .060), .018); // nozdry
+      d = smn(d, g === 1 ? ell(x, y, z, 0, -.450, .690, .17, .060, .070) : ell(x, y, z, 0, -.462, .738, mw, .034, .056), g === 1 ? .14 : .09); d = smn(d, ell(x, y, z, 0, -.535, g === 1 ? .700 : .730, mw * .82, .042, .058), g === 1 ? .13 : .08); // pery
+      d = smn(d, smx(ell(a, y, z, cw - .005, -.02, -.10, .088, .21, .135), -ell(a, y, z, cw + .085, .0, -.04, .05, .13, .075), .05), .06); // uši
+      return smn(d, cpl(x, y, z, 0, -.45, -.16, 0, -1.9, -.22, nw, nw * 1.12), .22);
+    };
+  }
+  // kučery Duklocka: [x, y, z, polomer], predné padajú do čela
+  const CRL = Array.from({length: 44}, (_, i) => { const u = (i + .5) / 44, e = 1 - .50 * u, r = Math.sqrt(1 - e * e), a = i * 2.39996; return [r * Math.cos(a) * .84, .37 + e * .62 + .05 * Math.sin(i * 3.3), -.04 + r * Math.sin(a) * .92, .165 + .045 * Math.sin(i * 7.7)]; }).filter(c => c[2] < .80)
+    .concat([[.42, .70, .58, .15], [.27, .72, .70, .16], [.10, .78, .74, .15], [-.10, .80, .73, .15], [-.30, .78, .64, .15], [.50, .58, .50, .11], [-.46, .72, .50, .13]]);
+  // Petrov krátky rozstrapatený vrch: pramene dohora a do strany
+  const LOCK = Array.from({length: 30}, (_, i) => { const a = i % 6 - 2.5, b = i / 6 | 0, x = a * .20 + .06 * Math.sin(i * 3.1), z = .56 - b * .24 + .05 * Math.sin(i * 2.3); return [x * .88 - .06, .86 - .30 * x * x - .10 * z * z, z, x * .90 + .13 + .05 * Math.sin(i * 4.7), 1.05 - .48 * x * x - (z < 0 ? .30 * z * z : 0) + .035 * Math.sin(i * 5.3), z + .07 + .05 * Math.cos(i * 3.9), .165, .075]; });
+  function manHair(g) {
+    const cw = STARS[g].face[6], line = (z, f, s, k) => z > 0 ? mix(s, f, sst(.18, .66, z)) : mix(s, k, sst(.05, .75, -z)), base = (x, y, z, o, f, s, k) => smx(ell(x, y, z, 0, .24, -.10, cw + o, .80 + o, .90 + o), line(z, f, s, k) - y, .07), side = (a, y, z) => smx(ell(a, y, z, cw - .03, .10, .06, .065, .30, .13), -y - .12, .05);
+    if (g === 0) return (x, y, z) => { let d = smn(base(x, y, z, .035, .66, .10, -.46), side(Math.abs(x), y, z), .06); for (const c of CRL) d = smn(d, hy3(x - c[0], y - c[1], z - c[2]) - c[3], .055); return d + .016 * Math.sin(x * 21 + 3 * Math.sin(y * 9 + z * 5)) * Math.sin(z * 17 + y * 13); };
+    if (g === 1) return (x, y, z) => { let d = smn(base(x, y, z, .018, .61, .12, -.46), side(Math.abs(x), y, z), .06); if (y > .4) for (const c of LOCK) d = smn(d, cpl(x, y, z, ...c), .075); return d + .013 * Math.sin((y * .9 - x * .8 - z * .3) * 34 + 2 * Math.sin(y * 7)) * sst(.55, .8, y); };
+    return (x, y, z) => smn(base(x, y, z, .045, .66, .02, -.56), side(Math.abs(x), y, z), .08) + .012 * Math.sin(x * 24 + y * 9) * Math.sin(y * 19 + z * 8);
+  }
+  const manBeard = g => (x, y, z) => { // plná brada s fúzmi, otvor na ústa; Roman ju má kratšiu
+    const a = Math.abs(x); let d = smn(ell(x, y, z, 0, -.31, .12, .785 - g * .018, .73 - g * .028, .70 - g * .010), ell(x, y, z, 0, -.82 + g * .02, .47, .36 - g * .035, .26 - g * .035, .26 - g * .025), .2);
+    const top = -.40 + .52 * sst(.34, .78, a); d += .13 * sst(top - .17, top, y); d = smx(d, y - top, .06); d = smx(d, -z - .06, .08); d = smn(d, cpl(a, y, z, .04, -.345, .880, .28, -.46, .70, .058, .045), .05); d = smn(d, cpl(a, y, z, .0, -.405, .872, .22, -.480, .765, .056, .046), .04);
+    d += .013 * Math.sin(a * 34 + y * 9 + 2 * Math.sin(y * 13)) + .010 * Math.sin(y * 27 + a * 11);
+    return smx(d, -ell(x, y, z, 0, g ? -.535 : -.545, .92, g ? .262 : .205, g ? .080 : .062, .26), .02);
+  };
+  // telo: jednotka s, počiatok pri krku. [ramená, polomer ramena, predlaktia, zápästia, golier]
+  const BUILD = [[.160, .060, .052, .038, .091], [.172, .060, .050, .033, .0785], [.164, .061, .053, .039, .090]];
+  const armS = (a, y, z, g) => { const w = BUILD[g][0], ex = w + .066; return [cpT(a, y, z, w + .006, -.068, -.005, ex, -.235, .050), cpT(a, y, z, ex, -.235, .050, .118, -.214, .200)]; };
+  // poloha na ruke 0 rameno, .5 lakeť, 1 zápästie; rozhoduje bližšia časť ruky, inak by sa pri zdvihnutí vytiahli ramená
+  const armP = (a, y, z, g) => { const w = BUILD[g][0], ex = w + .066, [p, q] = armS(a, y, z, g), d = (x0, y0, z0, x1, y1, z1, k) => hy3(a - x0 - (x1 - x0) * k, y - y0 - (y1 - y0) * k, z - z0 - (z1 - z0) * k), m = sst(-.02, .02, d(w + .006, -.068, -.005, ex, -.235, .050, p) - d(ex, -.235, .050, .118, -.214, .200, q)); return .5 * p * (1 - m) + (.5 + .5 * q) * m; };
+  function armF(g) {
+    const [w, r1, r2, r3] = BUILD[g], ex = w + .066;
+    return (a, y, z) => {
+      let u = cpl(a, y, z, w + .006, -.068, -.005, ex, -.235, .050, r1, r1 * .86), v = cpl(a, y, z, ex, -.235, .050, .118, -.214, .200, r2, r3);
+      if (g === 1) { u = smn(cpl(a, y, z, w + .006, -.068, -.005, ex, -.235, .050, .056, .042), ell(a, y, z, w + .040, -.146, .040, .052, .066, .050), .03); u = smn(u, ell(a, y, z, w + .052, -.158, -.004, .050, .062, .046), .02); u = smn(u, ell(a, y, z, w + .012, -.070, .0, .070, .072, .068), .025); v = smn(v, ell(a, y, z, .190, -.226, .098, .050, .046, .058), .03); } // delty, biceps, triceps
+      return smn(u, v, .02);
+    };
+  }
+  function manTorso(g) {
+    const w = BUILD[g][0];
+    if (g === 1) return (x, y, z) => { // široké ramená, úzky pás, prsné svaly
+      const a = Math.abs(x); let d = ell(x, y, z, 0, -.150, -.006, w + .012, .165, .104);
+      d = smn(d, ell(a, y, z, .105, -.205, -.022, .078, .130, .074), .05); d = smn(d, ell(x, y, z, 0, -.370, .0, .126, .20, .094), .09); d = smn(d, ell(x, y, z, 0, -.475, 0, .150, .062, .120), .06);
+      d = smn(d, cpl(a, y, z, .0, -.030, -.026, w * .86, -.040, -.012, .058, .052), .04); return smn(d, ell(a, y, z, .080, -.128, .062, .088, .064, .054), .016);
+    };
+    const [bw, by, bz, bh, bd] = g ? [.190, -.332, .036, .212, .156] : [.184, -.330, .036, .215, .154];
+    return (x, y, z) => { const a = Math.abs(x); let d = ell(x, y, z, 0, -.165, -.002, w + .020, .195, .126); d = smn(d, ell(x, y, z, 0, by, bz, bw, bh, bd), .09); d = smn(d, ell(x, y, z, 0, -.475, .0, .178, .062, .145), .06); return smn(d, cpl(a, y, z, .0, -.018, -.020, w, -.050, -.010, .056, .058), .05); };
+  }
+  const SLV = [.84, .56]; // kde na ramene končí rukáv trička
+  function manCloth(g) { // 0 voľné tričko, 1 priliehavé tričko, 2 otvorená pracovná bunda s golierom na tričku
+    const T = manTorso(g), A = armF(g), nk = BUILD[g][4], o = [.007, .003, .010][g];
+    return (x, y, z) => {
+      const a = Math.abs(x), t = armS(a, y, z, g); let arm = A(a, y, z) - [.011, .007, .010][g];
+      if (g < 2) arm = smx(arm + (g ? 0 : .0030 * Math.sin(t[0] * 21 + z * 50) * sst(.2, .6, t[0])), (t[0] - SLV[g]) * .18, .006);
+      else arm += .0040 * Math.sin(t[0] * 26 + z * 60) * sst(.45, .95, t[0]) * (1 - t[1]) + .0036 * Math.sin(t[1] * 30 + y * 50) * (t[0] > .98 ? sst(0, .2, t[1]) * (1 - sst(.3, .6, t[1])) + sst(.65, .95, t[1]) * .8 : 0); // záhyby
+      const T0 = T(x, y, z); let d = T0 - o; d += (g === 1 ? .0024 : .0034) * Math.sin((y * 1.1 + a * .9) * 62) * sst(.03, .12, a) * sst(-.16, -.24, y) * sst(-.44, -.30, y);
+      if (g === 2 && z > 0) { const v = .046 + .040 * sst(-.38, 0, y); d += .013 * (1 - sst(v - .006, v + .006, a)) * sst(0, .03, z); }
+      d = smn(d, arm, .022); const r = hy2(x, z + .030); if (y > -.13) d = smx(d, nk - r, .008); d = smx(d, z - .206, .006);
+      return d;
+    };
+  }
+  const lapel = (T => (x, y, z) => { const a = Math.abs(x), r = hy2(x, z + .030), nk = BUILD[2][4]; return smx(smx(Math.abs(T(x, y, z) - .024) - .008, Math.abs(r - nk - .031) - .028, .010), z > 0 ? .046 - .34 * (y + .02) - a : -1, .008); })(manTorso(2)); // golier bundy
+  const manBare = g => { const A = armF(g); return (x, y, z) => { const a = Math.abs(x); return smn(smx(A(a, y, z), (SLV[g] - .14 - armS(a, y, z, g)[0]) * .18, .008), manHand(x, y, z), .010); }; };
+  const manNeck = g => { const T = manTorso(g), r0 = BUILD[g][4]; return (x, y, z) => hy2(T(x, y, z) - .003, (hy2(x, z + .030) - r0 - .004) * .8) - .0085; }; // lem trička leží na hrudi
+  const manHand = (x, y, z) => { const a = Math.abs(x); let d = smn(cpl(a, y, z, .118, -.214, .185, .114, -.221, .222, .029, .024), ell(a, y, z, .113, -.224, .238, .035, .0195, .036), .018);
+    for (let j = 0; j < 4; j++) { const q = j - 1.5, x0 = .113 + q * .0172, L = .047 - Math.abs(q - .4) * .007; d = smn(d, smn(cpl(a, y, z, x0, -.219, .256, x0 + q * .002, -.217, .256 + L * .55, .0108, .0102), cpl(a, y, z, x0 + q * .002, -.217, .256 + L * .55, x0 + q * .003, -.231, .256 + L, .0102, .0090), .006), .007); }
+    return smn(d, smn(cpl(a, y, z, .092, -.225, .222, .074, -.224, .246, .0135, .0115), cpl(a, y, z, .074, -.224, .246, .071, -.231, .266, .0115, .0098), .006), .014); };
+  const specs = (x, y, z) => { // hranatejší rám okuliarov, dolu užší
+    const a = Math.abs(x), u = a - .305, v = y - .015, w = .232 + .10 * Math.min(v, .1), e = rbx(u, v, 0, w, .198, 1, .135), f = z - .900 + .30 * u * (u > 0 ? 1 : .35), r = v > .08 ? .030 : .024;
+    return Math.min(hy2(Math.max(Math.abs(e) - r * .5, 0), Math.max(Math.abs(f) - .016, 0)) - .013, cpl(a, y, z, 0, .075, .925, .10, .060, .915, .026, .026));
+  };
+  const beanie = (x, y, z) => { // Romanova pletená čiapka s ohrnutým lemom
+    const an = Math.atan2(x, z + .1), rib = .012 * Math.sin(an * 46), l0 = .50 + .34 * z * (z > 0 ? .30 : .55), l1 = l0 + .30;
+    const d = smx(ell(x, y, z, 0, .27, -.13, .905, .93, .985), l0 + .06 - y, .05) - rib * (1 - sst(.9, 1.2, y)), c = smx(smx(ell(x, y, z, 0, .27, -.13, .965, .99, 1.045), l0 - y, .05), y - l1, .05) - rib;
+    return smn(d, c, .02);
+  };
+  function carveMan(k, g, q) { // F tvár, V vlasy, Y brada, O okuliare, N čiapka, L golier, C oblečenie, G lem, D ruky
+    if (k === 'F' || k === 'V' || k === 'Y') {
+      const f = manFace(g), h = manHair(g), bf = manBeard(g), all = g === 1 ? (x, y, z) => Math.min(f(x, y, z), h(x, y, z)) : (x, y, z) => Math.min(f(x, y, z), h(x, y, z), bf(x, y, z));
+      return k === 'F' ? sculpt(f, [-1.06, -1.95, -1.16], [1.06, 1.12, 1.14], .036, all, 0, Math.min(q, 1.25)) : k === 'V' ? sculpt(h, [-1.16, -.72, -1.24], [1.16, 1.62, 1.12], .044, all, 0, q) : sculpt(bf, [-.90, -1.18, -.20], [.90, .24, 1.08], .040, all, 0, q);
+    }
+    if (k === 'N') return sculpt(beanie, [-1.12, .02, -1.30], [1.12, 1.30, 1.06], .044, beanie, 0, q);
+    if (k === 'L') return sculpt(lapel, [-.19, -.17, -.19], [.19, .10, .17], .0058, lapel, 0, Math.min(q, 1.1));
+    if (k === 'O') return sculpt(specs, [-.62, -.26, .76], [.62, .28, .98], .018, specs, 0, Math.min(q, 1.2));
+    if (k === 'D' && g < 2) { const mb = manBare(g), mc = manCloth(g), A = armF(g); return sculpt(mb, [-.31, -.32, -.09], [.31, -.05, .325], .0066, (x, y, z) => Math.min(mb(x, y, z), mc(x, y, z)), (x, y, z) => { const tt = armP(Math.abs(x), y, z, g); return [manHand(x, y, z) < A(Math.abs(x), y, z) ? 1 : sst(.02, 1, tt), tt]; }, q); }
+    if (k === 'D') return sculpt(manHand, [-.170, -.260, .155], [.170, -.180, .325], .0048, manHand, () => [1, 1], q);
+    const c = manCloth(g), n = manNeck(g), T = manTorso(g), A = armF(g), neck = (x, y, z) => cpl(x, y, z, 0, .0, -.02, 0, .16, 0, .062, .085);
+    if (k === 'G') return sculpt(n, [-.12, -.10, -.14], [.12, .07, .12], .0056, (x, y, z) => Math.min(n(x, y, z), c(x, y, z), neck(x, y, z)), 0, Math.min(q, 1.1));
+    return sculpt(c, [-.35, -.56, -.21], [.35, .12, .225], .0108, (x, y, z) => Math.min(c(x, y, z), manHand(x, y, z), neck(x, y, z)), (x, y, z) => {
+      const u = Math.abs(x), m = sst(-.012, .022, T(x, y, z) - A(u, y, z)), tt = armP(u, y, z, g); return [m * sst(.02, 1, tt), m > .5 ? Math.max(.021, tt) : 0];
+    }, q);
+  }
+  function man(p, i, X, g) {
+    const {t, s, b, bq, W, out, mouth, ty, fall} = X, D = STARS[g], act = p.id === actId, arm0 = p.arm || 0, R = D.R * s;
+    let M = [sc('F' + g), sc('V' + g), sc('C' + g), sc('D' + g), sc('G' + g), g === 1 ? 0 : sc('Y' + g), g === 2 ? sc('O2') : 0, g === 2 ? sc('N2') : 0, g === 2 ? sc('L2') : 0]; if (M.includes(null)) { if (!p.ms) { if (p.born > 0) p.born = t; return; } M = p.ms; } else p.ms = M; // kým sa nová socha počíta, ostáva stará
+    if (M.g === undefined) M.g = g; g = M.g; const S0 = STARS[g], skin = lin(S0.skin), hc = lin(S0.hair), breath = still ? 0 : .006 * Math.sin(t * 1.7 + p.ph), sway = still ? 0 : .018 * Math.sin(t * .7 + p.ph) + .05 * arm0 * Math.sin(t * 7 + i), yb = p.h3[1] - .175 * s + b[1];
+    const bq1 = qm(bq, qa(0, 0, 1, sway)), bp = [b[0], yb, b[2]], bM = trs(bp, bq1, [s, s * (1 + breath), s]);
+    const tl = -yb / s + b[1] / s, z0 = (p.off + .125) / s - .226, cheer = arm0 * (.17 + .035 * Math.sin(t * 13 + i * 2)), tap = act && !talking && !roll ? .018 * Math.max(0, Math.sin(t * 7)) * Math.max(0, Math.sin(t * .8)) : 0, say = act && talking ? .085 + .045 * Math.sin(t * 4.2) : 0, y0 = tl + .2445;
+    const ha = [say * .35 + cheer * .25, y0 + (cheer + tap + say) / s, z0 - say * .3], hb = [-cheer * .25, y0 + cheer / s, z0], bo = {ha, hb}, K = (k, o) => ({k, f: [g + 1, 0, 0, 0], g: .1, ...o});
+    const wear = lin(S0.wear), tee = lin(S0.tee || S0.wear); put(M[2], bM, wear, K(21, {h: tee, ...bo})); put(M[4], bM, tee.map(x => x * .85), K(21, {a: [1, 0, 0, 0]})); put(M[3], bM, skin.map((x, j) => x * [.97, .90, .86][j]), K(23, bo));
+    if (M[8]) put(M[8], bM, wear.map(x => x * .42), K(21, {a: [2, 0, 0, 0]}));
+    if (g < 2) { // hodinky na ľavej ruke, Peter má na pravej náramky
+      const at = (h, m) => v => off(bp, bq1, [(m * v[0] + h[0]) * s, (v[1] + h[1] * .97) * s, (v[2] + h[2]) * s]), w = at(ha, 1), u = at(hb, -1), c = lin('#121317'), r = g ? .0405 : .0445; limb(w([.137, -.2168, .176]), w([.123, -.2145, .1935]), r * s, c, {g: .4});
+      if (g) { limb(w([.132, -.179, .186]), w([.131, -.171, .1865]), .021 * s, c, {g: .9}); for (const [k, c1] of [[0, '#16171B'], [.55, '#7A2430']]) limb(u([.140 - .014 * k, -.2168 + .0023 * k, .170 + .0175 * k]), u([.1365 - .014 * k, -.2162 + .0023 * k, .1745 + .0175 * k]), .040 * s, lin(c1), {g: .3}); }
+      else put(G.cube, trs(w([.130, -.172, .1855]), qm(bq1, qa(0, 1, 0, -.64)), [.036 * s, .012 * s, .040 * s]), c, {g: .95});
+    }
+    chair(p, X, yb, lin('#262C3A'), p.c);
+    if (flo < .3 && !fall) for (const x of [-1, 1]) { const o1 = x > 0 ? ha : hb, q = off(bp, bq, [(x * .112 + o1[0]) * s, 0, (.24 + o1[2]) * s]); blob(q[0], .0035 + ty, q[2], .085 * s, .085 * s, .55 * clamp(1 - (o1[1] - y0) * 9, 0, 1)); }
+    // hlava sa otáča na krku
+    const hq = qe(p.ya * .85, p.pi * .55 - .03 - p.kick * .45, sway * 1.6 + flo * .08 * Math.sin(t * .7 + i)), nk = off(bp, bq1, [0, .020 * s, -.012 * s]), hp = off(nk, hq, [0, (g === 1 ? 1.06 : 1.16) * R, .08 * R]), fx = S0.fx || 1, H3 = v => off(hp, hq, [v[0] * R * fx, v[1] * R, v[2] * R]), hM = trs(hp, hq, [R * fx, R, R]); // fx: užšia hlava
+    const bl = ((t * .9 + p.ph * 3) % 4.7) < .12 ? .06 : 1, grin = Math.max(mouth, arm0 * .9, S0.grin * (act && talking ? .45 : 1));
+    put(M[0], hM, skin, K(20, {f: [g + 1, 0, 0, 0], h: hc, a: [p.tom, p.sot, bl, grin], b: [act || roll ? .035 : 0, 0, p.gx || 0, p.gy || 0], e: 0})); put(M[1], hM, hc, K(22, {h: skin})); if (M[5]) put(M[5], hM, lin(S0.bd), K(22, {a: [1, 0, 0, 0]})); if (M[7]) put(M[7], hM, lin('#1A1B1F'), K(21, {a: [1, 0, 0, 0]}));
+    if (g === 1) for (const x of [-1, 1]) put(G.ball, trs(H3([x * .785, -.225, -.02]), hq, .042 * R), lin('#0E0E10'), {g: .9, sh: false}); // náušnice
+    if (g === 2) { const gm = {g: .5, sh: false}, c = lin('#1C1210'); put(M[6], hM, c, gm); for (const x of [-1, 1]) limb(H3([x * .55, .09, .80]), H3([x * .86, .06, -.05]), .026 * R, c, gm); }
+    for (let j = 0; j < p.ducks; j++) duck([H3([0, 1.22, 0])[0] + Math.sin(t * 2.2 + j) * .008 * j, H3([0, 1.22, 0])[1] + j * .17 * s, hp[2]], qe(p.ya * .5 + j * .5, 0, .05 * Math.sin(t * 2.4 + j)), s * .82);
+  }
   function plaything(p, i, X) {
-    const {t, s, b, bq, W, out, mouth, ty, fall} = X, f = TOYS[p.look % TOYS.length], [si, hci, h0, fh, gls, pat] = f, h = p.hat && (h0 === 5 || h0 === 4 || h0 === 2) ? 1 : h0, act = p.id === actId, arm0 = p.arm || 0, R = HR * s, hy = .172;
+    const g = p.look - TOYS.length; if (g >= 0) return man(p, i, X, g % STARS.length);
+    const {t, s, b, bq, W, out, mouth, ty, fall} = X, f = LOOK(p.look), [si, hci, h0, fh, gls, pat] = f, h = p.hat && (h0 === 5 || h0 === 4 || h0 === 2) ? 1 : h0, act = p.id === actId, arm0 = p.arm || 0, R = HR * s, hy = .172;
     let M = [sc('B'), sc('H' + h), sc('A'), h ? sc('R' + h) : 0]; if (M.includes(null)) { if (!p.ts) { if (p.born > 0) p.born = t; return; } M = p.ts; } else p.ts = M;
     const bn = act && !roll && !group ? Math.abs(Math.sin(t * 3.2)) * .018 : 0, jy = still ? 0 : arm0 * .05 * Math.abs(Math.sin(t * 9 + i * 1.3)) + bn, sq = 1 + (still ? 0 : .008 * Math.sin(t * 2.1 + p.ph) - .06 * p.kick - .3 * bn), sw = 1 / Math.sqrt(sq);
     const sway = still ? 0 : .03 * Math.sin(t * .9 + p.ph) + .10 * arm0 * Math.sin(t * 9 + i) + p.kick * .06, yb = p.h3[1] - .175 * s + b[1] + jy, bq1 = qm(bq, qa(0, 0, 1, sway)), seat = [b[0], yb - .53 * s, b[2]], up1 = v => off(seat, bq1, [v[0] * s * sw, (v[1] + .53) * s * sq, v[2] * s * sw]), bp = up1([0, 0, 0]), sv = [s * sw, s * sq, s * sw];
@@ -687,13 +972,8 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     const tl = (b[1] - bp[1]) / s, z0 = (p.off + .125) / s - .226, cheer = arm0 * (.19 + .04 * Math.sin(t * 13 + i * 2)), tap = act && !talking && !roll ? .03 * Math.max(0, Math.sin(t * 7)) * Math.max(0, Math.sin(t * .8)) : 0, say = act && talking ? .09 + .05 * Math.sin(t * 5) : 0, y0 = tl + .2445, ha = [say * .4 + cheer * .3, y0 + (cheer + tap + say) / s, z0 - say * .3], hb = [-cheer * .3, y0 + cheer / s, z0];
     put(M[2], trs(bp, bq, s), cl.map(x => x * .94), K(2, {h: skin, ha, hb}));
     if (flo < .3 && !fall) for (const x of [-1, 1]) { const o1 = x > 0 ? ha : hb, q = off(bp, bq, [(x * .115 + o1[0]) * s, 0, (.232 + o1[2]) * s]); blob(q[0], .0035 + ty, q[2], .09 * s, .09 * s, .55 * clamp(1 - (o1[1] - y0) * 9, 0, 1)); }
-    // stolička a nohy
-    const sy = yb - jy - .53 * s, wood = lin('#7A5230'); put(G.rod, trs([b[0], sy - .035, b[2]], I4, [.185 * s, .035, .185 * s]), CREAM, {g: .3}); put(G.rod, trs([b[0], sy - .068, b[2]], I4, [.193 * s, .030, .193 * s]), wood, {g: .4});
-    if (p.p3[2] > -.45) {
-      for (let j = 0; j < 4; j++) { const a = out + .785 + j * 1.5708; limb([b[0] + Math.sin(a) * .13 * s, sy - .06, b[2] + Math.cos(a) * .13 * s], [b[0] + Math.sin(a) * .20 * s, FLOOR + b[1], b[2] + Math.cos(a) * .20 * s], .017, wood, {g: .01}); }
-      for (const x of [-1, 1]) { const sg = still ? 0 : .03 * Math.sin(t * 2.6 + p.ph + x * 1.5), c = p.c.map(v => v * .42), kn = W(x * .085 * s, sy + .045 * s, .24 * s), ft = W(x * .09 * s, sy - .13 * s, (.27 + sg) * s); limb(W(x * .075 * s, sy + .05 * s, .03), kn, .052 * s, c, {g: .5}); limb(kn, ft, .050 * s, c, {g: .5}); put(G.ball, trs([ft[0], ft[1] - .01 * s, ft[2]], bq, [.058 * s, .044 * s, .078 * s]), CREAM, {g: .4}); }
-    }
-    if (gls) { const ex = .38, ey = .04, r = .235, zf = .955, gm = {g: .7, sh: false}; for (const x of [-1, 1]) { put(G.tor, trs(H3([x * ex, ey, zf]), qm(hq, qa(1, 0, 0, Math.PI / 2)), [r * R, r * R, r * R]), INK, gm); } limb(H3([-(ex - r), ey + .03, zf + .03]), H3([ex - r, ey + .03, zf + .03]), .026 * R, INK, gm); }
+    chair(p, X, yb - jy, p.c.map(v => v * .42));
+    if (gls) { const ex = .38, ey = .04, r = .235, zf = .955, gm = {g: .7, sh: false}; for (const x of [-1, 1]) { put(G.tor, trs(H3([x * ex, ey, zf]), qm(hq, qa(1, 0, 0, Math.PI / 2)), r * R), INK, gm); } limb(H3([-(ex - r), ey + .03, zf + .03]), H3([ex - r, ey + .03, zf + .03]), .026 * R, INK, gm); }
     const cap = p.hat ? (h ? .10 : 0) : [0, .1, .40, .12, .25, .8, .1][h], crown = H3([0, .90 + cap, 0]), hS = s * .88; hat(p.hat, crown, hq, hS);
     for (let j = 0; j < p.ducks; j++) duck([crown[0] + Math.sin(t * 2.2 + j) * .008 * j, crown[1] + (HTOP[p.hat] + .02) * hS + j * .18 * s, crown[2]], qe(p.ya * .5 + j * .5, 0, .05 * Math.sin(t * 2.4 + j)), s * .86);
   }
@@ -730,11 +1010,11 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     const act = pls.find(p => p.id === actId), n = pls.length;
     for (const p of pls) {
       const h = p.h3; let to;
-      if (roll || charge > .05) to = die.p; else if (group) to = [EYE[0] + .6 * Math.sin(T1 * .3 + p.ph), EYE[1], EYE[2]]; else if (p === act) to = talking ? EYE : die.p; else if (act) to = act.h3; else to = [EYE[0] * .8, EYE[1] * .8, EYE[2] * .8];
+      if (roll || charge > .05) to = die.p; else if (group) to = [EYE[0] + .6 * Math.sin(T1 * .3 + p.ph), EYE[1], EYE[2]]; else if (p === act) to = talking || w1 === 6 ? EYE : die.p; else if (act) to = act.h3; else to = [EYE[0] * .8, EYE[1] * .8, EYE[2] * .8];
       if (p.dizzy > T1) to = [h[0] + Math.sin(T1 * 9), h[1] + .3 * Math.cos(T1 * 7), h[2] + 1];
       const dx = to[0] - h[0], dy = to[1] - h[1], dz = to[2] - h[2]; let ya = Math.atan2(dx, dz), pi = -Math.atan2(dy, Math.hypot(dx, dz));
       // hlava sa nevytočí viac, než aby bolo vidno tvár
-      ya = clamp(Math.atan2(Math.sin(ya), Math.cos(ya)), -1.15, 1.15); { const a = Math.atan2(dx, dz) - p.ya; p.gx = e(p.gx || 0, clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 1.3, -1, 1), 14); p.gy = e(p.gy || 0, clamp((p.pi - pi) * 1.3, -1, 1), 14); } p.ya = e(p.ya, ya, 7); p.pi = e(p.pi, clamp(pi, -.6, .45), 7);
+      ya = clamp(Math.atan2(Math.sin(ya), Math.cos(ya)), -mix(1.15, .5, low), mix(1.15, .5, low)); { const a = Math.atan2(dx, dz) - p.ya; p.gx = e(p.gx || 0, clamp(Math.atan2(Math.sin(a), Math.cos(a)) * 1.3, -1, 1), 14); p.gy = e(p.gy || 0, clamp((p.pi - pi) * 1.3, -1, 1), 14); } p.ya = e(p.ya, ya, 7); p.pi = e(p.pi, clamp(pi, -.6, .45), 7);
       p.tom = Math.max(0, p.tom - dt * .035); p.sot = Math.max(0, p.sot - dt * .05); p.kick = e(p.kick, 0, 5); p.arm = e(p.arm || 0, roll || charge > .35 ? 1 : 0, 7);
     }
     void n; const sp = act && !group ? act.h3 : [Math.sin(T1 * .7) * .9, 0, -.6 + .3 * Math.cos(T1 * .5)]; spot = spot.map((x, i) => e(x, sp[i], 3));
@@ -795,9 +1075,12 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
           put(G.rod, trs(B0, I4, [.052, .035 * z, .052]), INK, {g: .3}); put(G.rod, trs(B0, I4, [.022, .11 * z, .022]), STEEL, {g: .9}); limb([B0[0], ty + .09 * z, B0[2]], B1, .021, INK, {g: .15}); limb(B1, M0, .021, INK, {g: .15}); put(G.bit, trs(B1, I4, .038), STEEL, {g: .7});
           const D0 = [M0[0], M0[1] - .10 * z, M0[2]]; limb(M0, D0, .010, STEEL, {g: .9});
           put(G.rod, trs(off(D0, mq, [0, -.085 * y, 0]), mq, [.050 * y, .115 * y, .050 * y]), INK, {g: .55}); put(G.rod, trs(off(D0, mq, [0, .030 * y, 0]), mq, [.053 * y, .010 * y, .053 * y]), GOLD, {g: .95}); put(G.ball, trs(off(D0, mq, [0, .072 * y, 0]), mq, [.052 * y, .062 * y, .052 * y]), STEEL, {k: 9});
-          const c = [x * .40 * TA, ty, x > 0 ? -.34 : -.22]; put(G.can, trs(c, qe(-x * .25), 1.25 * z), WHT, {k: 11}); blob(c[0], .0042 + ty, c[2], .12, .12, .7);
+          const c = [x * .275 * TA + .01, ty, -.15]; put(G.can, trs(c, qe(-x * .16), 1.25 * z), x > 0 ? ORG : CAT.hlbka, {k: 11}); blob(c[0], .0042 + ty, c[2], .12, .12, .7);
         }
         for (const [x, Z, c, k] of [[.045, -.40, RED, WHT], [-.10, -.44, YEL, GRN]]) { put(G.bot, trs([x, ty, Z], I4, 1.15 * z), c, {g: .85}); put(G.cap, trs([x, ty, Z], I4, 1.15 * z), k, {g: .5}); put(G.rod, trs([x, ty + .055 * z, Z], I4, [.0625 * z, .055 * z, .0625 * z]), WHT, {g: .2, sh: false}); blob(x, .0042 + ty, Z, .12, .12, .7); }
+      }
+      if (w1 === 6 && propS > .02) { // Petrova kniha stojí na stole
+const q = qe(.30), z = propS, c = [-.37 * TA, ty + .118 * z, .42]; put(G.cube, trs(c, q, [.176 * z, .231 * z, .040 * z]), WHT, {k: 12}); blob(c[0], .0042 + ty, c[2] + .01, .13, .07, .8);
       }
       if (w1 === 4) { for (let i = 0; i < 9; i++) { const a = i * .7 + t * .05, R = 1.6 + .25 * Math.sin(i * 3.1); put(G.cube, trs([Math.sin(a) * R, .7 + .55 * Math.sin(i * 2.2), -.4 - Math.cos(a) * R * .6], qe(t * .3 + i, t * .2 + i), propS * (.04 + .05 * ((i * .53) % 1))), lin('#6E7F78'), {g: .1, sh: false}); }
         const a = t * .16; duck([Math.sin(a) * 1.6, 1.0 + .08 * Math.sin(t), -1.5], qe(t * .3, .4 * Math.sin(t * .5), t * .21), propS * .9); }
@@ -828,12 +1111,12 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     const U0 = U * k * px, fr = frontR(), ip = proj(imp), tt = still ? 12 : now, lk = proj(spot);
     const bx = view.x + CX * k, by = view.y + (CY - V0) * k, common = (u, bg) => {
       gl.uniform4f(u.uV, (bg ? bx : ox) * px, h - (bg ? by : oy) * px, U0, h); gl.uniform1f(u.uT, tt); gl.uniform1i(u.uW0, w0); gl.uniform1i(u.uW1, w1); gl.uniform1f(u.uFr, fr); gl.uniform1f(u.uFlash, flash); gl.uniform3fv(u.uImp, imp);
-      gl.uniform2f(u.uImpS, (ip.x - CX) / U, (CY - ip.y) / U); gl.uniform2f(u.uLook, (lk.x - CX) / U, (CY - lk.y) / U); if (u.uTb) gl.uniform2f(u.uTb, TA, TB); if (u.uWall) gl.uniform1i(u.uWall, 3);
+      gl.uniform2f(u.uImpS, (ip.x - CX) / U, (CY - ip.y) / U); gl.uniform2f(u.uLook, (lk.x - CX) / U, (CY - lk.y) / U); if (u.uTb) gl.uniform2f(u.uTb, TA, TB); if (u.uCam) gl.uniform2f(u.uCam, ST, CT); if (u.uWall) gl.uniform1i(u.uWall, 3);
     };
-    if (w1 === 6 && !wallT) wallT = wall(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wallT || blank);
+    if (w1 === 6 && !wallT) { wallT = wall(); gl.activeTexture(gl.TEXTURE1); gl.deleteTexture(icT); icT = icons(); gl.bindTexture(gl.TEXTURE_2D, icT); } gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wallT || blank);
     // Pozadie: záhrada a štúdio stoja, takže sa počítajú raz. Živé svety sa na pomalšom stroji obnovujú redšie.
     if (bgS.split('|')[0] !== w + 'x' + h) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, bgT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, bgF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bgT, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
-    const mov = fr < 12 || flash > .01, live = w1 !== 0 && w1 !== 6, sig = [w + 'x' + h, bx.toFixed(1), by.toFixed(1), k.toFixed(3), w0, w1, mov, TA].join('|');
+    const mov = fr < 12 || flash > .01, live = w1 !== 0 && w1 !== 6, sig = [w + 'x' + h, bx.toFixed(1), by.toFixed(1), k.toFixed(3), w0, w1, mov, TA, low].join('|');
     if (sig !== bgS || mov || (live && !still && now - bgAt > bgGap)) {
       bgS = sig; bgAt = now; gl.bindFramebuffer(gl.FRAMEBUFFER, bgF); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null);
       gl.useProgram(P.bg.p); common(P.bg.u, true); gl.bindVertexArray(vao0); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.DEPTH_TEST);
@@ -874,9 +1157,9 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
 
   /* ---------- rozhranie ---------- */
   return {
-    ok: false, HATS, LOOKS: TOYS.length, sculpted: () => waiting, carve,
+    ok: false, HATS, LOOKS: TOYS.length, STARS: STARS.map(f => f.n), sculpted: () => waiting, carve,
     // tvar stola: a = polovica šírky, koľko sa zmestí
-    shape(a) { a = Math.round(clamp(a, .96, 1.55) * 50) / 50; if (a === TA || !gl) return; TA = a; table(); dirty = true; }, get A() { return TA; }, on: ev,
+    shape(a) { a = Math.round(clamp(a, .96, 1.55) * 50) / 50; if (a === TA || !gl) return; TA = a; table(); dirty = true; }, get A() { return TA; }, get cam() { return low; }, on: ev,
     init(canvas) {
       if (/[?&]svg/.test(location.search)) return false;
       try {
@@ -893,13 +1176,14 @@ void main(){vec2 p=gl_PointCoord*2.-1.;float l=length(p),a=smoothstep(1.,.55,l);
     place(x, y, k, snap) { goal = {x, y, k}; if (snap || !shown || still) view = {x, y, k}; shown = true; dirty = true; },
     seats, deckSpots, dieSpot, proj,
     players(l, o = {}) {
+      recam(l.length);
       const n = l.length, s = size(n), an = angles(n), old = new Map(pls.map(p => [p.id, p])), T1 = T();
-      pls = l.map((p, i) => { const r = an[i], h = seat3(r, s), e = old.get(p.id), lk = Number.isInteger(p.look) ? p.look : hash(p.id) % TOYS.length; return Object.assign(e || {id: p.id, born: o.drop && !still ? T1 + i * .06 : -9, tom: 0, sot: 0, kick: 0, ducks: 0, dizzy: 0, ya: 0, pi: 0, ph: hash(p.id) % 628 / 100}, {n: p.n, look: clamp(lk, 0, TOYS.length - 1), n3: [r.nx, r.nz], off: r.o, c: lin(p.col), hat: clamp(p.hat | 0, 0, HATS.length - 1), p3: [h[0], 0, h[2]], h3: h}); });
+      pls = l.map((p, i) => { const r = an[i], h = seat3(r, s), e = old.get(p.id), lk = Number.isInteger(p.look) ? p.look : hash(p.id) % TOYS.length; return Object.assign(e || {id: p.id, born: o.drop && !still ? T1 + i * .06 : -9, tom: 0, sot: 0, kick: 0, ducks: 0, dizzy: 0, ya: 0, pi: 0, ph: hash(p.id) % 628 / 100}, {n: p.n, look: clamp(lk, 0, TOYS.length + STARS.length - 1), n3: [r.nx, r.nz], off: r.o, c: lin(p.col), hat: clamp(p.hat | 0, 0, HATS.length - 1), p3: [h[0], 0, h[2]], h3: h}); });
       LOD = l.length > 9 || Math.min(innerWidth, innerHeight) < 600 ? 1.7 : 1.25; actId = o.active || null; talking = !!o.talking; group = !!o.group; dirty = true;
     },
     decks(l) { decks = l || []; dirty = true; }, faces(c) { faces = c.slice(0, 6); dirty = true; }, die(on) { noDie = !on; dirty = true; },
     charge(v) { charge = still ? 0 : v; }, gold(v) { goldTo = v ? 1 : 0; dirty = true; },
-    world(name, quiet) { const w = WID[name] || 0; dirty = true; if (w === w1) return; w0 = w1; w1 = w; imp = noDie ? [0, 0, .4] : [die.p[0], .1, die.p[2]]; wT = quiet || still ? -9 : T(); if (quiet) w0 = w; },
+    world(name, quiet) { const w = WID[name] || 0; dirty = true; if (w === w1) return; w0 = w1; w1 = w; recam(pls.length); imp = noDie ? [0, 0, .4] : [die.p[0], .1, die.p[2]]; wT = quiet || still ? -9 : T(); if (quiet) w0 = w; },
     get now() { return Object.keys(WID)[w1]; },
     // hod: f = stena, ktorá padne; vráti trvanie v ms
     roll(f, {seed = 1, power = .3, angle = 0} = {}) {
